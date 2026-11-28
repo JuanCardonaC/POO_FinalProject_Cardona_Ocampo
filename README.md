@@ -102,26 +102,26 @@ Sample data loaded.
 Select an option: 5
 
 --- Rentals Menu ---
-1. Create rental         5. List active rentals
-2. Return rental         6. View rental details
-3. Cancel rental         7. Register extra payment
-4. List all rentals      0. Back
+1. Create rental              6. Filter rentals by due date
+2. Return rental              7. Find rentals by customer
+3. Cancel rental              8. View rental details (by ID)
+4. List all rentals           9. Register extra payment
+5. Filter rentals by status   0. Back
 Option: 1
 Customer ID: CUS-03
 Employee ID: EMP-01
 Available movies and copies:
-  MOV-01  Dune: Messiah            [New Release] Max 3 d | Copies: C2, C3
-  MOV-02  Mad Max: Fury Road       [Regular    ] Max 7 d | Copies: C2
-  MOV-03  John Wick                [Regular    ] Max 7 d | Copies: C1, C2
-  MOV-04  Project Hail Mary        [New Release] Max 3 d | Copies: C2, C3
-  MOV-05  Interstellar             [Regular    ] Max 7 d | Copies: C2
-  MOV-06  Super Troopers 3         [New Release] Max 3 d | Copies: C1, C2
-  MOV-07  The Grand Budapest Hotel [Regular    ] Max 7 d | Copies: C2
-  MOV-08  The Odyssey              [New Release] Max 3 d | Copies: C1, C2
-Movie ID to add (Enter to finish): MOV-06
-Copy code for Super Troopers 3: C1
-  Added copy C1 (Super Troopers 3).
-Movie ID to add (Enter to finish):
+  MOV-01  Dune: Messiah            [New Release] Max 3 d | Copies: MOV-01-C2, MOV-01-C3
+  MOV-02  Mad Max: Fury Road       [Regular    ] Max 7 d | Copies: MOV-02-C2
+  MOV-03  John Wick                [Regular    ] Max 7 d | Copies: MOV-03-C1, MOV-03-C2
+  MOV-04  Project Hail Mary        [New Release] Max 3 d | Copies: MOV-04-C2, MOV-04-C3
+  MOV-05  Interstellar             [Regular    ] Max 7 d | Copies: MOV-05-C2
+  MOV-06  Super Troopers 3         [New Release] Max 3 d | Copies: MOV-06-C1, MOV-06-C2
+  MOV-07  The Grand Budapest Hotel [Regular    ] Max 7 d | Copies: MOV-07-C2
+  MOV-08  The Odyssey              [New Release] Max 3 d | Copies: MOV-08-C1, MOV-08-C2
+Copy code to add (Enter to finish): MOV-06-C1
+  Added copy MOV-06-C1 (Super Troopers 3).
+Copy code to add (Enter to finish):
 Rental days: 2
 Rental R-0004 created. Base total: 16000 COP | Due date: 2026-11-30
   Payment method: 1. CASH | 2. CARD | 3. TRANSFER
@@ -139,7 +139,7 @@ Late fee payment recorded.
 Remaining balance: 0 COP
 
 Select an option: 6
-Option: 4
+Option: 6
 Customer ID: CUS-01
 Recommendations for Ana Martinez:
 ID       Title                    Type         Category     Reason                            
@@ -150,31 +150,28 @@ MOV-06   Super Troopers 3         New Release  Comedy       most rented in the s
 MOV-07   The Grand Budapest Hotel Regular      Comedy       most rented in the store          
 MOV-08   The Odyssey              New Release  Drama        most rented in the store          
 
-Option: 3
+Option: 5
 Total store income: 105000 COP
 ```
 
 ## 6. Tabla CRUD y restricciones de integridad
 
-| Entidad | Crear | Leer | Actualizar | Eliminar / Alternativa | Restricciones aplicadas |
+| Entidad | Crear | Leer / Buscar / Filtrar | Actualizar | Eliminar / Alternativa | Restricciones aplicadas |
 |---|---|---|---|---|---|
-| **Category** | Sí | Sí | Nombre y descripción | **Eliminación física** (`removeCategory`) | Única eliminación física permitida; solo si ninguna película (activa o inactiva) usa la categoría. Alternativa: reasignar categoría de esas películas. |
-| **Movie** (`NewReleaseMovie` / `RegularMovie`) | Sí | Sí (todas, disponibles, por título y detalle) | Cambiar categoría (`setCategory`) | **Desactivar** (`deactivate`) | Título, año y duración no se editan para preservar trazabilidad del catálogo. No se puede desactivar si tiene alguna copia en estado `RENTED`. |
-| **MovieCopy** | Sí (`addCopy`) | Sí (en detalle de película) | Cambiar estado (`markAsDamaged`, `retire`) | **Retirar** (`retire`) | Código único por película. Solo se alquilan o dañan copias `AVAILABLE`; solo se devuelven `RENTED`; no se retiran copias `RENTED`. |
-| **Customer** | Sí | Sí (listado y búsqueda con historial) | Teléfono y email | **Desactivar** (`deactivate`) | Nunca se elimina para conservar historial. No se puede desactivar si tiene alquileres activos. Máximo 3 alquileres activos simultáneos. |
-| **Employee** | Sí | Sí | Cargo, teléfono y email | **Desactivar** (`deactivate`) | Nunca se elimina para conservar trazabilidad. Puede desactivarse en cualquier momento; inactivo no puede registrar nuevos alquileres. |
-| **Rental** | Sí (`createRental`) | Sí (todos, activos, detalle, vencidos) | Devolver (`returnRental`) o Anular (`cancelRental`) | **Anular** (`CANCELLED`) | Registro histórico: nunca se edita ni se elimina. Solo se devuelve o anula si está `ACTIVE`; la devolución es total y libera todas las copias. |
+| **Category** | Sí | Sí (listar, buscar por ID) | Nombre y descripción | **Eliminar** (`removeCategory`) | Solo se elimina si ninguna película (activa o inactiva) usa la categoría. Alternativa: reasignar categoría de esas películas. |
+| **Movie** (`NewReleaseMovie` / `RegularMovie`) | Sí | Sí (todas, disponibles, por categoría, coincidencia parcial de título y detalle) | Cambiar categoría (`setCategory`) | **Eliminar** sin historial (`removeMovie`) o **Desactivar** (`deactivate`) | Si tiene alquileres asociados no se elimina; se desactiva (y solo si ninguna copia está `RENTED`). Título, año y duración no se editan. |
+| **MovieCopy** | Sí (`addCopy`) | Sí (en detalle y búsqueda por **código exacto** `MOV-01-C1`) | Cambiar estado (`markAsDamaged`, `retire`) | **Eliminar** sin historial (`removeCopy`) o **Retirar** (`retire`) | Código único global. Si tiene alquileres asociados no se elimina; se retira. No se retira ni elimina si está `RENTED`. |
+| **Customer** | Sí | Sí (listar y buscar por ID con historial) | Teléfono y email | **Eliminar** sin historial (`removeCustomer`) o **Desactivar** (`deactivate`) | Si tiene alquileres asociados no se elimina; se desactiva (solo si no tiene alquileres activos). Máximo 3 alquileres activos simultáneos. |
+| **Employee** | Sí | Sí (listar y buscar por ID) | Cargo, teléfono y email | **Desactivar** (`deactivate`) | Nunca se elimina para conservar trazabilidad. Inactivo no puede registrar nuevos alquileres. |
+| **Rental** | Sí (`createRental`) | Sí (todos, por ID, por cliente, filtro por estado, filtro por fecha prevista, vencidos y por período) | Devolver (`returnRental`) o Anular (`cancelRental`) | **Anular** (`CANCELLED`) | Registro histórico: nunca se edita ni se elimina. Solo se devuelve o anula si está `ACTIVE`; la devolución libera las copias. |
 | **RentalItem** | Sí (interno al crear alquiler) | Sí (en detalle de alquiler) | No permitido | No permitido | Guarda una instantánea (`price`) calculada al crear el alquiler; no cambia posteriormente. |
 | **Payment** | Sí (`registerPayment`) | Sí (en detalle de alquiler) | No permitido (inmutable) | No permitido | Sin setters. Rechaza montos `<= 0`, alquileres `CANCELLED` y sobrepagos mayores a `getBalanceDue()`. |
 
-## 7. Componente de apoyo a decisiones
+## 7. Componente de apoyo a decisiones y reportes
 
-Implementado en `Store.recommendMovies(Customer customer)` usando únicamente `ArrayList` y ciclos simples (sin librerías externas ni mapas):
-
-1. Consulta `customer.getRentedCategories()`, que devuelve las categorías distintas alquiladas por el cliente en alquileres no cancelados, ordenadas de mayor a menor frecuencia.
-2. Recorre esas categorías en orden y agrega películas disponibles (`isAvailable()`) que el cliente no haya alquilado antes, hasta un máximo de **5** recomendaciones.
-3. Si aún faltan recomendaciones (o el cliente no tiene historial), completa el listado con las películas disponibles más alquiladas de toda la tienda (contando ítems en alquileres no cancelados), evitando duplicados.
-4. En la interfaz de consola se indica el motivo de cada sugerencia (`based on your history in <Category>` o `most rented in the store`).
+1. **Recomendaciones de películas** (`Store.recommendMovies(Customer customer)`): usa únicamente `ArrayList` y ciclos simples (sin librerías externas ni mapas). Consulta `customer.getRentedCategories()` (categorías distintas de alquileres no cancelados ordenadas de mayor a menor frecuencia), recomienda películas disponibles no alquiladas previamente por el cliente hasta completar **5**, y completa si faltan con las disponibles más alquiladas de toda la tienda sin duplicados.
+2. **Alertas de alquileres próximos a vencer o vencidos** (`Store.getDueSoonOrOverdueRentals(referenceDate, daysAhead)`): identifica alquileres activos que ya están vencidos (`OVERDUE`) o cuya fecha prevista de devolución está dentro de la ventana de días indicada (`DUE SOON`).
+3. **Reportes por período** (`Store.getRentalsByPeriod` y `Store.getReturnsByPeriod`): listan los alquileres iniciados y las devoluciones registradas dentro de un rango de fechas dado.
 
 ## 8. Persistencia y formato de archivos CSV
 
@@ -192,7 +189,7 @@ Implementado en `Store.recommendMovies(Customer customer)` usando únicamente `A
 ### Importación CSV de películas
 - Implementada en `data.CsvImporter.importMovies(...)`.
 - Columnas esperadas (la primera línea de encabezado se ignora): `id,title,releaseYear,durationMinutes,type,categoryId,copies` donde `type` es `NEW_RELEASE` o `REGULAR`.
-- Valida cada fila pasando por `store.registerMovie(...)` y genera códigos de copia `C1`, `C2`, ... mediante `movie.addCopy(...)`. Las filas inválidas se reportan con su número de línea sin detener la importación.
+- Valida cada fila pasando por `store.registerMovie(...)` y genera códigos de copia únicos (`<movieId>-C1`, `<movieId>-C2`, ...) mediante `movie.addCopy(...)`. Las filas inválidas se reportan con su número de línea sin detener la importación.
 
 ## 9. Diagrama de clases
 
@@ -220,6 +217,7 @@ direction TB
         -Category category
         -ArrayList~MovieCopy~ copies
         +addCopy(String code) MovieCopy
+        +removeCopy(String code) void
         +findCopyByCode(String code) MovieCopy
         +getAvailableCopies() List~MovieCopy~
         +isAvailable() boolean
@@ -411,12 +409,16 @@ direction TB
         +registerMovie(Movie movie) void
         +findMovieById(String id) Movie
         +deactivateMovie(String id) void
+        +removeMovie(String id) void
+        +findCopyByCode(String code) MovieCopy
+        +removeCopy(String code) void
         +getMoviesByCategory(Category category) List~Movie~
         +getAvailableMovies() List~Movie~
         +searchMoviesByTitle(String text) List~Movie~
         +registerCustomer(Customer customer) void
         +findCustomerById(String id) Customer
         +deactivateCustomer(String id) void
+        +removeCustomer(String id) void
         +registerEmployee(Employee employee) void
         +findEmployeeById(String id) Employee
         +deactivateEmployee(String id) void
@@ -426,6 +428,11 @@ direction TB
         +findRentalById(String id) Rental
         +registerPayment(String rentalId, double amount, PaymentType type, PaymentMethod method) void
         +getOverdueRentals(LocalDate today) List~Rental~
+        +getDueSoonOrOverdueRentals(LocalDate referenceDate, int daysAhead) List~Rental~
+        +getRentalsByStatus(RentalStatus status) List~Rental~
+        +getRentalsByDueDate(LocalDate dueDate) List~Rental~
+        +getRentalsByPeriod(LocalDate startDate, LocalDate endDate) List~Rental~
+        +getReturnsByPeriod(LocalDate startDate, LocalDate endDate) List~Rental~
         +calculateTotalIncome() double
         +recommendMovies(Customer customer) List~Movie~
         +getName() String

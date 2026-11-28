@@ -64,6 +64,20 @@ public abstract class Movie implements Serializable {
     }
 
     /**
+     * Removes a copy from this movie if it is not currently rented.
+     */
+    public void removeCopy(String code) {
+        MovieCopy copy = findCopyByCode(code);
+        if (copy == null) {
+            throw new IllegalArgumentException("Copy not found in movie " + id + ": " + code);
+        }
+        if (copy.getStatus() == CopyStatus.RENTED) {
+            throw new IllegalStateException("Cannot remove copy " + copy.getCode() + " while it is rented.");
+        }
+        copies.remove(copy);
+    }
+
+    /**
      * Finds a copy of this movie by code, or returns null if not found.
      */
     public MovieCopy findCopyByCode(String code) {

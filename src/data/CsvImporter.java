@@ -81,7 +81,7 @@ public class CsvImporter {
 
         store.registerMovie(movie);
         for (int copyNumber = 1; copyNumber <= copyCount; copyNumber++) {
-            movie.addCopy("C" + copyNumber);
+            movie.addCopy(movie.getId() + "-C" + copyNumber);
         }
     }
 

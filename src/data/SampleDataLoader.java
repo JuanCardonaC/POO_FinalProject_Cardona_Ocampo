@@ -66,19 +66,19 @@ public class SampleDataLoader {
         store.registerCustomer(customerFour);
 
         ArrayList<MovieCopy> firstCopies = new ArrayList<>();
-        firstCopies.add(dune.findCopyByCode("C1"));
-        firstCopies.add(interstellar.findCopyByCode("C1"));
+        firstCopies.add(dune.findCopyByCode("MOV-01-C1"));
+        firstCopies.add(interstellar.findCopyByCode("MOV-05-C1"));
         Rental firstRental = store.createRental(customerOne, employeeOne, firstCopies, 2);
         store.registerPayment(firstRental.getId(), firstRental.getBalanceDue(), PaymentType.RENTAL, PaymentMethod.CARD);
 
         ArrayList<MovieCopy> secondCopies = new ArrayList<>();
-        secondCopies.add(madMax.findCopyByCode("C1"));
+        secondCopies.add(madMax.findCopyByCode("MOV-02-C1"));
         Rental secondRental = store.createRental(customerOne, employeeTwo, secondCopies, 5);
         store.registerPayment(secondRental.getId(), secondRental.getBalanceDue(), PaymentType.RENTAL, PaymentMethod.CASH);
 
         ArrayList<MovieCopy> thirdCopies = new ArrayList<>();
-        thirdCopies.add(hailMary.findCopyByCode("C1"));
-        thirdCopies.add(budapest.findCopyByCode("C1"));
+        thirdCopies.add(hailMary.findCopyByCode("MOV-04-C1"));
+        thirdCopies.add(budapest.findCopyByCode("MOV-07-C1"));
         Rental thirdRental = store.createRental(customerTwo, employeeThree, thirdCopies, 3);
         store.registerPayment(thirdRental.getId(), thirdRental.getBalanceDue(), PaymentType.RENTAL, PaymentMethod.TRANSFER);
     }
@@ -86,7 +86,7 @@ public class SampleDataLoader {
     private static Movie registerWithCopies(Store store, Movie movie, int copyCount) {
         store.registerMovie(movie);
         for (int copyNumber = 1; copyNumber <= copyCount; copyNumber++) {
-            movie.addCopy("C" + copyNumber);
+            movie.addCopy(movie.getId() + "-C" + copyNumber);
         }
         return movie;
     }

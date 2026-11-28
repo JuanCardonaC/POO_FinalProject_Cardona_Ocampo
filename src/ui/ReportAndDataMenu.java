@@ -18,6 +18,8 @@ import java.util.List;
  * Console menus for reports, decision support recommendations, persistence, and CSV tools.
  */
 public class ReportAndDataMenu {
+    private static final int MAX_ALERT_DAYS = 30;
+
     private final InputReader input;
 
     /**
@@ -34,30 +36,42 @@ public class ReportAndDataMenu {
         while (true) {
             System.out.println("\n--- Reports & Decision Support ---");
             System.out.println("1. Overdue rentals as of a date");
-            System.out.println("2. Customer rental history");
-            System.out.println("3. Total store income");
-            System.out.println("4. Movie recommendations for a customer");
+            System.out.println("2. Due soon & overdue alerts");
+            System.out.println("3. Rentals & returns report by period");
+            System.out.println("4. Customer rental history");
+            System.out.println("5. Total store income");
+            System.out.println("6. Movie recommendations for a customer");
             System.out.println("0. Back");
 
-            int option = input.readInt("Option: ", 0, 4);
+            int option = input.readInt("Option: ", 0, 6);
             if (option == 0) {
                 return;
             }
-            switch (option) {
-                case 1:
-                    showOverdueReport(store);
-                    break;
-                case 2:
-                    showCustomerHistory(store);
-                    break;
-                case 3:
-                    System.out.printf("Total store income: %.0f COP%n", store.calculateTotalIncome());
-                    break;
-                case 4:
-                    showRecommendations(store);
-                    break;
-                default:
-                    break;
+            try {
+                switch (option) {
+                    case 1:
+                        showOverdueReport(store);
+                        break;
+                    case 2:
+                        showDueSoonAlerts(store);
+                        break;
+                    case 3:
+                        showPeriodReport(store);
+                        break;
+                    case 4:
+                        showCustomerHistory(store);
+                        break;
+                    case 5:
+                        System.out.printf("Total store income: %.0f COP%n", store.calculateTotalIncome());
+                        break;
+                    case 6:
+                        showRecommendations(store);
+                        break;
+                    default:
+                        break;
+                }
+            } catch (IllegalArgumentException | IllegalStateException exception) {
+                System.out.println("Error: " + exception.getMessage());
             }
         }
     }
@@ -119,6 +133,57 @@ public class ReportAndDataMenu {
                     rental.getDueDate(),
                     rental.getDaysLate(referenceDate),
                     rental.calculateLateFees(referenceDate));
+        }
+    }
+
+    private void showDueSoonAlerts(Store store) {
+        LocalDate referenceDate = input.readDateOrToday("Reference date (yyyy-MM-dd, Enter for today): ");
+        int daysAhead = input.readInt("Alert window in days (0-30, e.g. 2): ", 0, MAX_ALERT_DAYS);
+        List<Rental> alerts = store.getDueSoonOrOverdueRentals(referenceDate, daysAhead);
+        if (alerts.isEmpty()) {
+            System.out.println("No overdue or due-soon rentals within " + daysAhead + " day(s).");
+            return;
+        }
+        System.out.printf("%-8s %-20s %-11s %-10s %-15s%n",
+                "Rental", "Customer", "Due Date", "Alert", "Est. Late Fee");
+        System.out.println("--------------------------------------------------------------------");
+        for (Rental rental : alerts) {
+            String alertLabel = rental.isOverdue(referenceDate) ? "OVERDUE" : "DUE SOON";
+            System.out.printf("%-8s %-20s %-11s %-10s %-15.0f%n",
+                    rental.getId(),
+                    input.truncate(rental.getCustomer().getFullName(), 20),
+                    rental.getDueDate(),
+                    alertLabel,
+                    rental.calculateLateFees(referenceDate));
+        }
+    }
+
+    private void showPeriodReport(Store store) {
+        LocalDate startDate = input.readDateOrToday("Start date (yyyy-MM-dd, Enter for today): ");
+        LocalDate endDate = input.readDateOrToday("End date (yyyy-MM-dd, Enter for today): ");
+
+        List<Rental> periodRentals = store.getRentalsByPeriod(startDate, endDate);
+        List<Rental> periodReturns = store.getReturnsByPeriod(startDate, endDate);
+
+        System.out.println("\nRentals started between " + startDate + " and " + endDate
+                + " (" + periodRentals.size() + "):");
+        if (periodRentals.isEmpty()) {
+            System.out.println("  No rentals started in this period.");
+        } else {
+            for (Rental rental : periodRentals) {
+                System.out.printf("  - %s | Base: %.0f COP%n", rental, rental.calculateBaseTotal());
+            }
+        }
+
+        System.out.println("\nReturns recorded between " + startDate + " and " + endDate
+                + " (" + periodReturns.size() + "):");
+        if (periodReturns.isEmpty()) {
+            System.out.println("  No returns recorded in this period.");
+        } else {
+            for (Rental rental : periodReturns) {
+                double lateFee = rental.calculateLateFees(rental.getReturnDate());
+                System.out.printf("  - %s | Late fee: %.0f COP%n", rental, lateFee);
+            }
         }
     }
 

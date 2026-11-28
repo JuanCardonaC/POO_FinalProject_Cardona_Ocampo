@@ -131,6 +131,60 @@ public class Store implements Serializable {
     }
 
     /**
+     * Removes a movie permanently only if it has no associated rental history.
+     */
+    public void removeMovie(String id) {
+        Movie movie = findMovieById(id);
+        if (movie == null) {
+            throw new IllegalArgumentException("Movie not found: " + id);
+        }
+        for (Rental rental : rentals) {
+            for (RentalItem item : rental.getItems()) {
+                if (item.getMovie().getId().equalsIgnoreCase(movie.getId())) {
+                    throw new IllegalStateException(
+                            "Movie " + movie.getId() + " has rental history. Deactivate it instead.");
+                }
+            }
+        }
+        movies.remove(movie);
+    }
+
+    /**
+     * Finds a physical copy anywhere in the store by its exact code, or returns null if not found.
+     */
+    public MovieCopy findCopyByCode(String code) {
+        if (code == null || code.trim().isEmpty()) {
+            return null;
+        }
+        for (Movie movie : movies) {
+            MovieCopy copy = movie.findCopyByCode(code);
+            if (copy != null) {
+                return copy;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Removes a physical copy permanently only if it has no associated rental history.
+     */
+    public void removeCopy(String code) {
+        MovieCopy copy = findCopyByCode(code);
+        if (copy == null) {
+            throw new IllegalArgumentException("Copy not found: " + code);
+        }
+        for (Rental rental : rentals) {
+            for (RentalItem item : rental.getItems()) {
+                if (item.getCopy() == copy) {
+                    throw new IllegalStateException(
+                            "Copy " + copy.getCode() + " has rental history. Retire it instead.");
+                }
+            }
+        }
+        copy.getMovie().removeCopy(copy.getCode());
+    }
+
+    /**
      * Returns all movies belonging to the specified category.
      */
     public List<Movie> getMoviesByCategory(Category category) {
@@ -214,6 +268,21 @@ public class Store implements Serializable {
             throw new IllegalArgumentException("Customer not found: " + id);
         }
         customer.deactivate();
+    }
+
+    /**
+     * Removes a customer permanently only if they have no associated rental history.
+     */
+    public void removeCustomer(String id) {
+        Customer customer = findCustomerById(id);
+        if (customer == null) {
+            throw new IllegalArgumentException("Customer not found: " + id);
+        }
+        if (!customer.getRentalHistory().isEmpty()) {
+            throw new IllegalStateException(
+                    "Customer " + customer.getId() + " has rental history. Deactivate instead.");
+        }
+        customers.remove(customer);
     }
 
     /**
@@ -349,6 +418,88 @@ public class Store implements Serializable {
     }
 
     /**
+     * Returns active rentals that are already overdue or due within the specified number of days.
+     */
+    public List<Rental> getDueSoonOrOverdueRentals(LocalDate referenceDate, int daysAhead) {
+        if (referenceDate == null) {
+            throw new IllegalArgumentException("Reference date cannot be null.");
+        }
+        if (daysAhead < 0) {
+            throw new IllegalArgumentException("Days ahead cannot be negative.");
+        }
+        LocalDate thresholdDate = referenceDate.plusDays(daysAhead);
+        ArrayList<Rental> alerts = new ArrayList<>();
+        for (Rental rental : rentals) {
+            if (rental.getStatus() == RentalStatus.ACTIVE && !rental.getDueDate().isAfter(thresholdDate)) {
+                alerts.add(rental);
+            }
+        }
+        return alerts;
+    }
+
+    /**
+     * Returns all rentals matching the given status.
+     */
+    public List<Rental> getRentalsByStatus(RentalStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Status cannot be null.");
+        }
+        ArrayList<Rental> matches = new ArrayList<>();
+        for (Rental rental : rentals) {
+            if (rental.getStatus() == status) {
+                matches.add(rental);
+            }
+        }
+        return matches;
+    }
+
+    /**
+     * Returns all rentals whose expected due date matches the given date.
+     */
+    public List<Rental> getRentalsByDueDate(LocalDate dueDate) {
+        if (dueDate == null) {
+            throw new IllegalArgumentException("Due date cannot be null.");
+        }
+        ArrayList<Rental> matches = new ArrayList<>();
+        for (Rental rental : rentals) {
+            if (rental.getDueDate().equals(dueDate)) {
+                matches.add(rental);
+            }
+        }
+        return matches;
+    }
+
+    /**
+     * Returns all rentals started within the inclusive date range [startDate, endDate].
+     */
+    public List<Rental> getRentalsByPeriod(LocalDate startDate, LocalDate endDate) {
+        validateDateRange(startDate, endDate);
+        ArrayList<Rental> matches = new ArrayList<>();
+        for (Rental rental : rentals) {
+            LocalDate date = rental.getRentalDate();
+            if (!date.isBefore(startDate) && !date.isAfter(endDate)) {
+                matches.add(rental);
+            }
+        }
+        return matches;
+    }
+
+    /**
+     * Returns all rentals returned within the inclusive date range [startDate, endDate].
+     */
+    public List<Rental> getReturnsByPeriod(LocalDate startDate, LocalDate endDate) {
+        validateDateRange(startDate, endDate);
+        ArrayList<Rental> matches = new ArrayList<>();
+        for (Rental rental : rentals) {
+            LocalDate date = rental.getReturnDate();
+            if (date != null && !date.isBefore(startDate) && !date.isAfter(endDate)) {
+                matches.add(rental);
+            }
+        }
+        return matches;
+    }
+
+    /**
      * Calculates total income across all non-cancelled rentals.
      */
     public double calculateTotalIncome() {
@@ -455,6 +606,15 @@ public class Store implements Serializable {
      */
     public List<Rental> getRentals() {
         return new ArrayList<>(rentals);
+    }
+
+    private void validateDateRange(LocalDate startDate, LocalDate endDate) {
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("Start and end dates are required.");
+        }
+        if (endDate.isBefore(startDate)) {
+            throw new IllegalArgumentException("End date cannot be before start date.");
+        }
     }
 
     private void validateRentalRequest(Customer customer, Employee employee, List<MovieCopy> copies, int days) {

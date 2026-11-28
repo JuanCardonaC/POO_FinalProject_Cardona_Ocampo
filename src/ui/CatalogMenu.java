@@ -30,15 +30,15 @@ public class CatalogMenu {
      */
     public void showMoviesMenu(Store store) {
         while (true) {
-            System.out.println("\n--- Movies Menu ---");
-            System.out.println("1. Register movie        6. Change category");
-            System.out.println("2. List all movies       7. Add copy");
-            System.out.println("3. List available movies 8. Mark copy damaged");
-            System.out.println("4. Search by title       9. Retire copy");
-            System.out.println("5. View details & copies 10. Deactivate movie");
-            System.out.println("0. Back");
+            System.out.println("\n--- Movies & Copies Menu ---");
+            System.out.println("1. Register movie             7. View details & copies");
+            System.out.println("2. List all movies            8. Change movie category");
+            System.out.println("3. Filter available movies    9. Add physical copy");
+            System.out.println("4. Filter movies by category  10. Update or delete copy");
+            System.out.println("5. Search movies by title     11. Deactivate or delete movie");
+            System.out.println("6. Find copy by exact code    0. Back");
 
-            int option = input.readInt("Option: ", 0, 10);
+            int option = input.readInt("Option: ", 0, 11);
             if (option == 0) {
                 return;
             }
@@ -86,26 +86,28 @@ public class CatalogMenu {
                 printMoviesTable(store.getAvailableMovies());
                 break;
             case 4:
-                printMoviesTable(store.searchMoviesByTitle(input.readNonEmpty("Title text to search: ")));
+                filterMoviesByCategory(store);
                 break;
             case 5:
-                viewMovieDetails(store);
+                printMoviesTable(store.searchMoviesByTitle(input.readNonEmpty("Title text to search: ")));
                 break;
             case 6:
-                changeMovieCategory(store);
+                findCopyByExactCode(store);
                 break;
             case 7:
-                addCopyToMovie(store);
+                viewMovieDetails(store);
                 break;
             case 8:
-                updateCopyStatus(store, true);
+                changeMovieCategory(store);
                 break;
             case 9:
-                updateCopyStatus(store, false);
+                addCopyToMovie(store);
                 break;
             case 10:
-                store.deactivateMovie(input.readNonEmpty("Movie ID to deactivate: "));
-                System.out.println("Movie deactivated.");
+                manageCopy(store);
+                break;
+            case 11:
+                deactivateOrDeleteMovie(store);
                 break;
             default:
                 break;
@@ -163,9 +165,38 @@ public class CatalogMenu {
 
         int initialCopies = input.readInt("Initial copies (0-100): ", 0, MAX_INITIAL_COPIES);
         for (int copyNumber = 1; copyNumber <= initialCopies; copyNumber++) {
-            movie.addCopy("C" + copyNumber);
+            movie.addCopy(movie.getId() + "-C" + copyNumber);
         }
         System.out.println("Movie registered with " + initialCopies + " copy/copies.");
+    }
+
+    private void filterMoviesByCategory(Store store) {
+        if (store.getCategories().isEmpty()) {
+            System.out.println("No categories registered.");
+            return;
+        }
+        printCategoriesTable(store.getCategories());
+        Category category = store.findCategoryById(input.readNonEmpty("Category ID to filter: "));
+        if (category == null) {
+            System.out.println("Category not found.");
+            return;
+        }
+        printMoviesTable(store.getMoviesByCategory(category));
+    }
+
+    private void findCopyByExactCode(Store store) {
+        String code = input.readNonEmpty("Exact copy code (example MOV-01-C1): ");
+        MovieCopy copy = store.findCopyByCode(code);
+        if (copy == null) {
+            System.out.println("No copy found with code: " + code);
+            return;
+        }
+        Movie movie = copy.getMovie();
+        System.out.println("Copy found:");
+        System.out.println("  Code: " + copy.getCode() + " | Status: " + copy.getStatus());
+        System.out.println("  Movie: " + movie.getId() + " - " + movie.getTitle()
+                + " [" + movie.getTypeName() + "] | Category: " + movie.getCategory().getName()
+                + " | Movie active: " + movie.isActive());
     }
 
     private void viewMovieDetails(Store store) {
@@ -183,7 +214,7 @@ public class CatalogMenu {
             return;
         }
         for (MovieCopy copy : movie.getCopies()) {
-            System.out.printf("  %-8s | %s%n", copy.getCode(), copy.getStatus());
+            System.out.printf("  %-12s | %s%n", copy.getCode(), copy.getStatus());
         }
     }
 
@@ -207,26 +238,47 @@ public class CatalogMenu {
         if (movie == null) {
             return;
         }
-        MovieCopy copy = movie.addCopy(input.readNonEmpty("New copy code: "));
+        String code = input.readNonEmpty("New copy code (example " + movie.getId() + "-C4): ");
+        if (store.findCopyByCode(code) != null) {
+            System.out.println("Error: Copy code already exists in the store.");
+            return;
+        }
+        MovieCopy copy = movie.addCopy(code);
         System.out.println("Copy added: " + copy.getCode());
     }
 
-    private void updateCopyStatus(Store store, boolean markDamaged) {
-        Movie movie = findMovieOrNotify(store);
-        if (movie == null) {
-            return;
-        }
-        MovieCopy copy = movie.findCopyByCode(input.readNonEmpty("Copy code: "));
+    private void manageCopy(Store store) {
+        String code = input.readNonEmpty("Copy code: ");
+        MovieCopy copy = store.findCopyByCode(code);
         if (copy == null) {
-            System.out.println("Copy not found.");
+            System.out.println("No copy found with code: " + code);
             return;
         }
-        if (markDamaged) {
+        System.out.println("Copy: " + copy);
+        System.out.println("1. Mark as DAMAGED | 2. Retire | 3. Delete (only if never rented)");
+        int action = input.readInt("Select action (1-3): ", 1, 3);
+        if (action == 1) {
             copy.markAsDamaged();
             System.out.println("Copy marked as DAMAGED.");
-        } else {
+        } else if (action == 2) {
             copy.retire();
             System.out.println("Copy marked as RETIRED.");
+        } else {
+            store.removeCopy(copy.getCode());
+            System.out.println("Copy deleted.");
+        }
+    }
+
+    private void deactivateOrDeleteMovie(Store store) {
+        String id = input.readNonEmpty("Movie ID: ");
+        System.out.println("1. Deactivate movie (keeps history) | 2. Delete movie (only if no rentals)");
+        int action = input.readInt("Select action (1-2): ", 1, 2);
+        if (action == 1) {
+            store.deactivateMovie(id);
+            System.out.println("Movie deactivated.");
+        } else {
+            store.removeMovie(id);
+            System.out.println("Movie deleted.");
         }
     }
 

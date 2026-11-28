@@ -30,9 +30,10 @@ public class PeopleMenu {
             System.out.println("3. Find customer by ID (with history)");
             System.out.println("4. Edit phone / email");
             System.out.println("5. Deactivate customer");
+            System.out.println("6. Delete customer (no rental history)");
             System.out.println("0. Back");
 
-            int option = input.readInt("Option: ", 0, 5);
+            int option = input.readInt("Option: ", 0, 6);
             if (option == 0) {
                 return;
             }
@@ -90,6 +91,10 @@ public class PeopleMenu {
             case 5:
                 store.deactivateCustomer(input.readNonEmpty("Customer ID to deactivate: "));
                 System.out.println("Customer deactivated.");
+                break;
+            case 6:
+                store.removeCustomer(input.readNonEmpty("Customer ID to delete: "));
+                System.out.println("Customer deleted.");
                 break;
             default:
                 break;
