@@ -1,93 +1,128 @@
 package data;
 
-import domain.*;
-import java.io.*;
+import domain.Customer;
+import domain.Movie;
+import domain.Rental;
+import domain.RentalItem;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
+/**
+ * Exports domain entities and reports to CSV files with headers and proper escaping.
+ */
 public class CsvExporter {
+    public static final String DEFAULT_DIR = "exports";
 
-    private static final String EXPORTS_DIR = "exports";
-
-    private static void ensureDir() {
-        new File(EXPORTS_DIR).mkdirs();
+    /**
+     * Exports the movie catalog to a CSV file.
+     */
+    public static void exportMovies(List<Movie> movies, String path) throws IOException {
+        ensureParentDirectory(path);
+        try (PrintWriter writer = new PrintWriter(new FileWriter(path))) {
+            writer.println("id,title,type,category,releaseYear,durationMinutes,active,totalCopies,availableCopies");
+            for (Movie movie : movies) {
+                writer.println(String.join(",",
+                        escape(movie.getId()),
+                        escape(movie.getTitle()),
+                        escape(movie.getTypeName()),
+                        escape(movie.getCategory().getName()),
+                        String.valueOf(movie.getReleaseYear()),
+                        String.valueOf(movie.getDurationMinutes()),
+                        String.valueOf(movie.isActive()),
+                        String.valueOf(movie.getCopies().size()),
+                        String.valueOf(movie.getAvailableCopies().size())));
+            }
+        }
     }
 
-    public static String exportMovies(List<Movie> movies) {
-        ensureDir();
-        String filename = EXPORTS_DIR + "/peliculas_" + LocalDate.now() + ".csv";
-        try (PrintWriter pw = new PrintWriter(new FileWriter(filename))) {
-            pw.println("ID,Titulo,Anio,Duracion(min),Tipo,Categoria,Copias Totales,Copias Disponibles,Activa");
-            for (Movie m : movies) {
-                pw.printf("%s,%s,%d,%d,%s,%s,%d,%d,%s%n",
-                        m.getId(),
-                        escape(m.getTitle()),
-                        m.getReleaseYear(),
-                        m.getDurationMinutes(),
-                        m.getTypeName(),
-                        escape(m.getCategory().getName()),
-                        m.getCopies().size(),
-                        m.getAvailableCopies().size(),
-                        m.isActive() ? "Si" : "No");
+    /**
+     * Exports all registered customers to a CSV file.
+     */
+    public static void exportCustomers(List<Customer> customers, String path) throws IOException {
+        ensureParentDirectory(path);
+        try (PrintWriter writer = new PrintWriter(new FileWriter(path))) {
+            writer.println("id,fullName,phone,email,active,activeRentals");
+            for (Customer customer : customers) {
+                writer.println(String.join(",",
+                        escape(customer.getId()),
+                        escape(customer.getFullName()),
+                        escape(customer.getPhone()),
+                        escape(customer.getEmail()),
+                        String.valueOf(customer.isActive()),
+                        String.valueOf(customer.countActiveRentals())));
             }
-        } catch (IOException e) {
-            System.err.println("  ✗ Error al exportar películas: " + e.getMessage());
-            return null;
         }
-        return filename;
     }
 
-    public static String exportCustomers(List<Customer> customers) {
-        ensureDir();
-        String filename = EXPORTS_DIR + "/clientes_" + LocalDate.now() + ".csv";
-        try (PrintWriter pw = new PrintWriter(new FileWriter(filename))) {
-            pw.println("ID,Nombre,Telefono,Email,Alquileres Activos,Activo");
-            for (Customer c : customers) {
-                pw.printf("%s,%s,%s,%s,%d,%s%n",
-                        c.getId(),
-                        escape(c.getFullName()),
-                        c.getPhone(),
-                        c.getEmail(),
-                        c.countActiveRentals(),
-                        c.isActive() ? "Si" : "No");
+    /**
+     * Exports rentals to a CSV file with one row per rented item.
+     */
+    public static void exportRentals(List<Rental> rentals, String path) throws IOException {
+        ensureParentDirectory(path);
+        try (PrintWriter writer = new PrintWriter(new FileWriter(path))) {
+            writer.println("rentalId,customerId,employeeId,rentalDate,dueDate,returnDate,status,movieId,copyCode,days,subtotal");
+            for (Rental rental : rentals) {
+                String returnDateText = (rental.getReturnDate() == null) ? "" : rental.getReturnDate().toString();
+                for (RentalItem item : rental.getItems()) {
+                    writer.println(String.join(",",
+                            escape(rental.getId()),
+                            escape(rental.getCustomer().getId()),
+                            escape(rental.getEmployee().getId()),
+                            rental.getRentalDate().toString(),
+                            rental.getDueDate().toString(),
+                            returnDateText,
+                            rental.getStatus().name(),
+                            escape(item.getMovie().getId()),
+                            escape(item.getCopy().getCode()),
+                            String.valueOf(item.getDays()),
+                            formatDecimal(item.getSubtotal())));
+                }
             }
-        } catch (IOException e) {
-            System.err.println("  ✗ Error al exportar clientes: " + e.getMessage());
-            return null;
         }
-        return filename;
     }
 
-    public static String exportRentals(List<Rental> rentals) {
-        ensureDir();
-        String filename = EXPORTS_DIR + "/alquileres_" + LocalDate.now() + ".csv";
-        try (PrintWriter pw = new PrintWriter(new FileWriter(filename))) {
-            pw.println("ID,Cliente,Empleado,Fecha Alquiler,Fecha Limite,Fecha Devolucion,Estado,Total Base,Multas,Saldo");
-            for (Rental r : rentals) {
-                double lateFees = r.getReturnDate() != null
-                        ? r.calculateLateFees(r.getReturnDate()) : 0;
-                pw.printf("%s,%s,%s,%s,%s,%s,%s,%.2f,%.2f,%.2f%n",
-                        r.getId(),
-                        escape(r.getCustomer().getFullName()),
-                        escape(r.getEmployee().getFullName()),
-                        r.getRentalDate(),
-                        r.getDueDate(),
-                        r.getReturnDate() != null ? r.getReturnDate() : "",
-                        r.getStatus(),
-                        r.calculateBaseTotal(),
-                        lateFees,
-                        r.getBalanceDue());
+    /**
+     * Exports overdue rentals as of the given reference date to a CSV file.
+     */
+    public static void exportOverdueRentals(List<Rental> overdueRentals, LocalDate referenceDate, String path)
+            throws IOException {
+        ensureParentDirectory(path);
+        try (PrintWriter writer = new PrintWriter(new FileWriter(path))) {
+            writer.println("rentalId,customerId,customerName,dueDate,daysLate,estimatedLateFees,balanceDue");
+            for (Rental rental : overdueRentals) {
+                writer.println(String.join(",",
+                        escape(rental.getId()),
+                        escape(rental.getCustomer().getId()),
+                        escape(rental.getCustomer().getFullName()),
+                        rental.getDueDate().toString(),
+                        String.valueOf(rental.getDaysLate(referenceDate)),
+                        formatDecimal(rental.calculateLateFees(referenceDate)),
+                        formatDecimal(rental.getBalanceDue())));
             }
-        } catch (IOException e) {
-            System.err.println("  ✗ Error al exportar alquileres: " + e.getMessage());
-            return null;
         }
-        return filename;
+    }
+
+    private static void ensureParentDirectory(String path) {
+        File parentDir = new File(path).getParentFile();
+        if (parentDir != null && !parentDir.exists()) {
+            parentDir.mkdirs();
+        }
+    }
+
+    private static String formatDecimal(double value) {
+        return String.format(Locale.US, "%.2f", value);
     }
 
     private static String escape(String value) {
-        if (value == null) return "";
-        if (value.contains(",") || value.contains("\"") || value.contains("\n")) {
+        if (value == null) {
+            return "";
+        }
+        if (value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r")) {
             return "\"" + value.replace("\"", "\"\"") + "\"";
         }
         return value;

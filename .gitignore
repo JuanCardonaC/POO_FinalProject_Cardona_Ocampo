@@ -1,12 +1,13 @@
 # Compiled classes
-*.class
-bin/
 out/
+bin/
+*.class
 
-# Runtime data files (serialized state and CSV exports)
+# Runtime persistence and exports
+storage/
+exports/
 *.ser
 *.dat
-exports/
 
 # IDE / OS
 .vscode/
