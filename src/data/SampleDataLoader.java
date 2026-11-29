@@ -13,14 +13,8 @@ import domain.Rental;
 import domain.Store;
 import java.util.ArrayList;
 
-/**
- * Populates a Store with realistic sample data exclusively through public domain methods.
- */
 public class SampleDataLoader {
 
-    /**
-     * Loads sample categories, movies, copies, employees, customers, and paid rentals into the store.
-     */
     public static void load(Store store) {
         Category action = new Category("CAT-01", "Action", "High-energy action and adventure films");
         Category sciFi = new Category("CAT-02", "Sci-Fi", "Science fiction and futuristic stories");

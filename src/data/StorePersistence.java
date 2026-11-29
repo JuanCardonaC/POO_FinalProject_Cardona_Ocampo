@@ -11,15 +11,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-/**
- * Handles binary serialization and deserialization of the Store root object.
- */
 public class StorePersistence {
     public static final String DEFAULT_PATH = "storage/store.ser";
 
-    /**
-     * Saves the complete store state using a temporary file before replacing the target file.
-     */
     public static void save(Store store, String path) throws IOException {
         if (store == null) {
             throw new IllegalArgumentException("Store cannot be null.");
@@ -40,9 +34,6 @@ public class StorePersistence {
         Files.move(sourcePath, targetPath, StandardCopyOption.REPLACE_EXISTING);
     }
 
-    /**
-     * Loads the store from the specified file path, or returns null if the file does not exist.
-     */
     public static Store load(String path) throws IOException, ClassNotFoundException {
         File file = new File(path);
         if (!file.exists()) {

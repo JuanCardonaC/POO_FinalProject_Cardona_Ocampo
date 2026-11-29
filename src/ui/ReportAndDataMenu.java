@@ -12,24 +12,15 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Console menus for reports, decision support recommendations, persistence, and CSV tools.
- */
 public class ReportAndDataMenu {
     private static final int MAX_ALERT_DAYS = 30;
 
     private final InputReader input;
 
-    /**
-     * Creates the reports and data menu using the shared input reader.
-     */
     public ReportAndDataMenu(InputReader input) {
         this.input = input;
     }
 
-    /**
-     * Displays and handles the Reports and Decision Support submenu.
-     */
     public void showReportsMenu(Store store) {
         while (true) {
             System.out.println("\n--- Reports & Decision Support ---");
@@ -74,10 +65,6 @@ public class ReportAndDataMenu {
         }
     }
 
-    /**
-     * Displays and handles the Data persistence, CSV, and sample data submenu.
-     * Returns the active Store instance in case a load or reset replaces it.
-     */
     public Store showDataMenu(Store store) {
         while (true) {
             System.out.println("\n--- Data Menu ---");

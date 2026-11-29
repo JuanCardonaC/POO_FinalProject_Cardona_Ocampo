@@ -4,9 +4,6 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Abstract base class representing a movie title in the catalog and its physical copies.
- */
 public abstract class Movie implements Serializable {
     private static final long serialVersionUID = 1L;
     private static final int FIRST_FILM_YEAR = 1888;
@@ -19,9 +16,6 @@ public abstract class Movie implements Serializable {
     private Category category;
     private ArrayList<MovieCopy> copies;
 
-    /**
-     * Creates an active movie belonging to a category with an empty copy list.
-     */
     public Movie(String id, String title, int releaseYear, int durationMinutes, Category category) {
         if (id == null || id.trim().isEmpty()) {
             throw new IllegalArgumentException("Movie ID cannot be empty.");
@@ -47,9 +41,6 @@ public abstract class Movie implements Serializable {
         this.copies = new ArrayList<>();
     }
 
-    /**
-     * Creates and adds a new physical copy with a unique code within this movie.
-     */
     public MovieCopy addCopy(String code) {
         if (code == null || code.trim().isEmpty()) {
             throw new IllegalArgumentException("Copy code cannot be empty.");
@@ -63,9 +54,6 @@ public abstract class Movie implements Serializable {
         return copy;
     }
 
-    /**
-     * Removes a copy from this movie if it is not currently rented.
-     */
     public void removeCopy(String code) {
         MovieCopy copy = findCopyByCode(code);
         if (copy == null) {
@@ -77,9 +65,6 @@ public abstract class Movie implements Serializable {
         copies.remove(copy);
     }
 
-    /**
-     * Finds a copy of this movie by code, or returns null if not found.
-     */
     public MovieCopy findCopyByCode(String code) {
         if (code == null || code.trim().isEmpty()) {
             return null;
@@ -93,9 +78,6 @@ public abstract class Movie implements Serializable {
         return null;
     }
 
-    /**
-     * Returns a list containing all copies currently available for rent.
-     */
     public List<MovieCopy> getAvailableCopies() {
         ArrayList<MovieCopy> available = new ArrayList<>();
         for (MovieCopy copy : copies) {
@@ -106,16 +88,10 @@ public abstract class Movie implements Serializable {
         return available;
     }
 
-    /**
-     * Returns true if the movie is active and has at least one available copy.
-     */
     public boolean isAvailable() {
         return active && !getAvailableCopies().isEmpty();
     }
 
-    /**
-     * Deactivates the movie if none of its copies are currently rented.
-     */
     public void deactivate() {
         for (MovieCopy copy : copies) {
             if (copy.getStatus() == CopyStatus.RENTED) {
@@ -126,9 +102,6 @@ public abstract class Movie implements Serializable {
         this.active = false;
     }
 
-    /**
-     * Reassigns the movie to a different category.
-     */
     public void setCategory(Category category) {
         if (category == null) {
             throw new IllegalArgumentException("Category cannot be null.");
@@ -136,78 +109,42 @@ public abstract class Movie implements Serializable {
         this.category = category;
     }
 
-    /**
-     * Returns the unique movie identifier.
-     */
     public String getId() {
         return id;
     }
 
-    /**
-     * Returns the movie title.
-     */
     public String getTitle() {
         return title;
     }
 
-    /**
-     * Returns the movie release year.
-     */
     public int getReleaseYear() {
         return releaseYear;
     }
 
-    /**
-     * Returns the movie duration in minutes.
-     */
     public int getDurationMinutes() {
         return durationMinutes;
     }
 
-    /**
-     * Returns true if the movie is active in the catalog.
-     */
     public boolean isActive() {
         return active;
     }
 
-    /**
-     * Returns the category assigned to this movie.
-     */
     public Category getCategory() {
         return category;
     }
 
-    /**
-     * Returns a defensive copy of all physical copies belonging to this movie.
-     */
     public List<MovieCopy> getCopies() {
         return new ArrayList<>(copies);
     }
 
-    /**
-     * Calculates the rental price for the specified number of days.
-     */
     public abstract double calculateRentalPrice(int days);
 
-    /**
-     * Calculates the late fee for the specified number of overdue days.
-     */
     public abstract double calculateLateFee(int daysLate);
 
-    /**
-     * Returns the maximum number of days this movie type can be rented.
-     */
     public abstract int getMaxRentalDays();
 
-    /**
-     * Returns the display name of this movie type.
-     */
     public abstract String getTypeName();
 
-    /**
-     * Returns a compact text representation of the movie.
-     */
     @Override
     public String toString() {
         return id + " - " + title + " (" + releaseYear + ") [" + getTypeName() + "]";

@@ -15,24 +15,15 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Console menu for creating, returning, cancelling, filtering, inspecting, and paying rentals.
- */
 public class RentalMenu {
     private static final int MAX_DAYS_INPUT = 30;
 
     private final InputReader input;
 
-    /**
-     * Creates the rental menu using the shared input reader.
-     */
     public RentalMenu(InputReader input) {
         this.input = input;
     }
 
-    /**
-     * Displays and handles the Rentals management submenu.
-     */
     public void showRentalsMenu(Store store) {
         while (true) {
             System.out.println("\n--- Rentals Menu ---");

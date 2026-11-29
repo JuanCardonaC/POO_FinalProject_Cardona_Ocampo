@@ -6,22 +6,13 @@ import domain.Rental;
 import domain.Store;
 import java.util.List;
 
-/**
- * Console menus for managing customers and employees.
- */
 public class PeopleMenu {
     private final InputReader input;
 
-    /**
-     * Creates the people menu using the shared input reader.
-     */
     public PeopleMenu(InputReader input) {
         this.input = input;
     }
 
-    /**
-     * Displays and handles the Customers management submenu.
-     */
     public void showCustomersMenu(Store store) {
         while (true) {
             System.out.println("\n--- Customers Menu ---");
@@ -45,9 +36,6 @@ public class PeopleMenu {
         }
     }
 
-    /**
-     * Displays and handles the Employees management submenu.
-     */
     public void showEmployeesMenu(Store store) {
         while (true) {
             System.out.println("\n--- Employees Menu ---");

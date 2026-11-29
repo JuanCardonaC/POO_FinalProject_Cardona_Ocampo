@@ -8,9 +8,6 @@ import domain.RegularMovie;
 import domain.Store;
 import java.util.List;
 
-/**
- * Console menus for managing movies, physical copies, and categories.
- */
 public class CatalogMenu {
     private static final int MAX_YEAR = 2100;
     private static final int MAX_DURATION = 1000;
@@ -18,16 +15,10 @@ public class CatalogMenu {
 
     private final InputReader input;
 
-    /**
-     * Creates the catalog menu using the shared input reader.
-     */
     public CatalogMenu(InputReader input) {
         this.input = input;
     }
 
-    /**
-     * Displays and handles the Movies management submenu.
-     */
     public void showMoviesMenu(Store store) {
         while (true) {
             System.out.println("\n--- Movies & Copies Menu ---");
@@ -50,9 +41,6 @@ public class CatalogMenu {
         }
     }
 
-    /**
-     * Displays and handles the Categories management submenu.
-     */
     public void showCategoriesMenu(Store store) {
         while (true) {
             System.out.println("\n--- Categories Menu ---");
@@ -308,9 +296,6 @@ public class CatalogMenu {
         return movie;
     }
 
-    /**
-     * Prints a formatted table of movies showing polymorphic type names.
-     */
     public void printMoviesTable(List<Movie> movies) {
         if (movies.isEmpty()) {
             System.out.println("No movies found.");

@@ -12,15 +12,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Exports domain entities and reports to CSV files with headers and proper escaping.
- */
 public class CsvExporter {
     public static final String DEFAULT_DIR = "exports";
 
-    /**
-     * Exports the movie catalog to a CSV file.
-     */
     public static void exportMovies(List<Movie> movies, String path) throws IOException {
         ensureParentDirectory(path);
         try (PrintWriter writer = new PrintWriter(new FileWriter(path))) {
@@ -40,9 +34,6 @@ public class CsvExporter {
         }
     }
 
-    /**
-     * Exports all registered customers to a CSV file.
-     */
     public static void exportCustomers(List<Customer> customers, String path) throws IOException {
         ensureParentDirectory(path);
         try (PrintWriter writer = new PrintWriter(new FileWriter(path))) {
@@ -59,9 +50,6 @@ public class CsvExporter {
         }
     }
 
-    /**
-     * Exports rentals to a CSV file with one row per rented item.
-     */
     public static void exportRentals(List<Rental> rentals, String path) throws IOException {
         ensureParentDirectory(path);
         try (PrintWriter writer = new PrintWriter(new FileWriter(path))) {
@@ -86,9 +74,6 @@ public class CsvExporter {
         }
     }
 
-    /**
-     * Exports overdue rentals as of the given reference date to a CSV file.
-     */
     public static void exportOverdueRentals(List<Rental> overdueRentals, LocalDate referenceDate, String path)
             throws IOException {
         ensureParentDirectory(path);

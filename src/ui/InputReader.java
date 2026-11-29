@@ -6,22 +6,13 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Scanner;
 
-/**
- * Helper class that safely reads and validates console input without crashing on bad values.
- */
 public class InputReader {
     private final Scanner scanner;
 
-    /**
-     * Creates an input reader backed by standard input.
-     */
     public InputReader() {
         this.scanner = new Scanner(System.in);
     }
 
-    /**
-     * Reads a non-empty trimmed line of text, repeating the prompt if blank.
-     */
     public String readNonEmpty(String prompt) {
         while (true) {
             System.out.print(prompt);
@@ -33,17 +24,11 @@ public class InputReader {
         }
     }
 
-    /**
-     * Reads an optional trimmed line of text (may be empty).
-     */
     public String readOptional(String prompt) {
         System.out.print(prompt);
         return nextLineSafe();
     }
 
-    /**
-     * Reads an integer within the inclusive range [min, max].
-     */
     public int readInt(String prompt, int min, int max) {
         while (true) {
             System.out.print(prompt);
@@ -60,9 +45,6 @@ public class InputReader {
         }
     }
 
-    /**
-     * Reads a decimal number greater than or equal to min.
-     */
     public double readDouble(String prompt, double min) {
         while (true) {
             System.out.print(prompt);
@@ -79,9 +61,6 @@ public class InputReader {
         }
     }
 
-    /**
-     * Reads a date in yyyy-MM-dd format, returning today when the user presses Enter.
-     */
     public LocalDate readDateOrToday(String prompt) {
         while (true) {
             System.out.print(prompt);
@@ -97,9 +76,6 @@ public class InputReader {
         }
     }
 
-    /**
-     * Reads a yes/no confirmation from the user.
-     */
     public boolean readYesNo(String prompt) {
         while (true) {
             System.out.print(prompt + " (y/n): ");
@@ -114,9 +90,6 @@ public class InputReader {
         }
     }
 
-    /**
-     * Prompts the user to choose a payment method.
-     */
     public PaymentMethod readPaymentMethod() {
         System.out.println("  Payment method: 1. CASH | 2. CARD | 3. TRANSFER");
         int choice = readInt("  Select method (1-3): ", 1, 3);
@@ -129,18 +102,12 @@ public class InputReader {
         return PaymentMethod.TRANSFER;
     }
 
-    /**
-     * Prompts the user to choose a payment type.
-     */
     public PaymentType readPaymentType() {
         System.out.println("  Payment type: 1. RENTAL | 2. LATE_FEE");
         int choice = readInt("  Select type (1-2): ", 1, 2);
         return (choice == 1) ? PaymentType.RENTAL : PaymentType.LATE_FEE;
     }
 
-    /**
-     * Shortens long text so console tables stay aligned.
-     */
     public String truncate(String text, int maxLength) {
         if (text == null || text.length() <= maxLength) {
             return (text == null) ? "" : text;
@@ -148,9 +115,6 @@ public class InputReader {
         return text.substring(0, maxLength - 2) + "..";
     }
 
-    /**
-     * Closes the underlying scanner resource.
-     */
     public void close() {
         scanner.close();
     }

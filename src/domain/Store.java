@@ -5,9 +5,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Central aggregate managing categories, movies, customers, employees, rentals, and recommendations.
- */
 public class Store implements Serializable {
     private static final long serialVersionUID = 1L;
     private static final int MAX_RECOMMENDATIONS = 5;
@@ -19,9 +16,6 @@ public class Store implements Serializable {
     private ArrayList<Employee> employees;
     private ArrayList<Rental> rentals;
 
-    /**
-     * Creates a store with an empty catalog, customer base, staff list, and rental log.
-     */
     public Store(String name) {
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException("Store name cannot be empty.");
@@ -34,9 +28,6 @@ public class Store implements Serializable {
         this.rentals = new ArrayList<>();
     }
 
-    /**
-     * Adds a category after verifying its ID and name are unique.
-     */
     public void addCategory(Category category) {
         if (category == null) {
             throw new IllegalArgumentException("Category cannot be null.");
@@ -52,9 +43,6 @@ public class Store implements Serializable {
         categories.add(category);
     }
 
-    /**
-     * Removes a category permanently only if no movies belong to it.
-     */
     public void removeCategory(String id) {
         Category category = findCategoryById(id);
         if (category == null) {
@@ -70,9 +58,6 @@ public class Store implements Serializable {
         categories.remove(category);
     }
 
-    /**
-     * Finds a category by ID, or returns null if not found.
-     */
     public Category findCategoryById(String id) {
         if (id == null || id.trim().isEmpty()) {
             return null;
@@ -86,9 +71,6 @@ public class Store implements Serializable {
         return null;
     }
 
-    /**
-     * Registers a movie after verifying its ID is unique and its category belongs to the store.
-     */
     public void registerMovie(Movie movie) {
         if (movie == null) {
             throw new IllegalArgumentException("Movie cannot be null.");
@@ -103,9 +85,6 @@ public class Store implements Serializable {
         movies.add(movie);
     }
 
-    /**
-     * Finds a movie by ID, or returns null if not found.
-     */
     public Movie findMovieById(String id) {
         if (id == null || id.trim().isEmpty()) {
             return null;
@@ -119,9 +98,6 @@ public class Store implements Serializable {
         return null;
     }
 
-    /**
-     * Deactivates a movie by ID, delegating rental checks to the movie.
-     */
     public void deactivateMovie(String id) {
         Movie movie = findMovieById(id);
         if (movie == null) {
@@ -130,9 +106,6 @@ public class Store implements Serializable {
         movie.deactivate();
     }
 
-    /**
-     * Removes a movie permanently only if it has no associated rental history.
-     */
     public void removeMovie(String id) {
         Movie movie = findMovieById(id);
         if (movie == null) {
@@ -149,9 +122,6 @@ public class Store implements Serializable {
         movies.remove(movie);
     }
 
-    /**
-     * Finds a physical copy anywhere in the store by its exact code, or returns null if not found.
-     */
     public MovieCopy findCopyByCode(String code) {
         if (code == null || code.trim().isEmpty()) {
             return null;
@@ -165,9 +135,6 @@ public class Store implements Serializable {
         return null;
     }
 
-    /**
-     * Removes a physical copy permanently only if it has no associated rental history.
-     */
     public void removeCopy(String code) {
         MovieCopy copy = findCopyByCode(code);
         if (copy == null) {
@@ -184,9 +151,6 @@ public class Store implements Serializable {
         copy.getMovie().removeCopy(copy.getCode());
     }
 
-    /**
-     * Returns all movies belonging to the specified category.
-     */
     public List<Movie> getMoviesByCategory(Category category) {
         if (category == null) {
             throw new IllegalArgumentException("Category cannot be null.");
@@ -200,9 +164,6 @@ public class Store implements Serializable {
         return result;
     }
 
-    /**
-     * Returns all active movies with at least one available copy.
-     */
     public List<Movie> getAvailableMovies() {
         ArrayList<Movie> available = new ArrayList<>();
         for (Movie movie : movies) {
@@ -213,9 +174,6 @@ public class Store implements Serializable {
         return available;
     }
 
-    /**
-     * Searches movies whose title contains the given text (case-insensitive).
-     */
     public List<Movie> searchMoviesByTitle(String text) {
         ArrayList<Movie> matches = new ArrayList<>();
         if (text == null || text.trim().isEmpty()) {
@@ -230,9 +188,6 @@ public class Store implements Serializable {
         return matches;
     }
 
-    /**
-     * Registers a new customer after checking for duplicate IDs.
-     */
     public void registerCustomer(Customer customer) {
         if (customer == null) {
             throw new IllegalArgumentException("Customer cannot be null.");
@@ -243,9 +198,6 @@ public class Store implements Serializable {
         customers.add(customer);
     }
 
-    /**
-     * Finds a customer by ID, or returns null if not found.
-     */
     public Customer findCustomerById(String id) {
         if (id == null || id.trim().isEmpty()) {
             return null;
@@ -259,9 +211,6 @@ public class Store implements Serializable {
         return null;
     }
 
-    /**
-     * Deactivates a customer by ID if they have no active rentals.
-     */
     public void deactivateCustomer(String id) {
         Customer customer = findCustomerById(id);
         if (customer == null) {
@@ -270,9 +219,6 @@ public class Store implements Serializable {
         customer.deactivate();
     }
 
-    /**
-     * Removes a customer permanently only if they have no associated rental history.
-     */
     public void removeCustomer(String id) {
         Customer customer = findCustomerById(id);
         if (customer == null) {
@@ -285,9 +231,6 @@ public class Store implements Serializable {
         customers.remove(customer);
     }
 
-    /**
-     * Registers a new employee after checking for duplicate IDs.
-     */
     public void registerEmployee(Employee employee) {
         if (employee == null) {
             throw new IllegalArgumentException("Employee cannot be null.");
@@ -298,9 +241,6 @@ public class Store implements Serializable {
         employees.add(employee);
     }
 
-    /**
-     * Finds an employee by ID, or returns null if not found.
-     */
     public Employee findEmployeeById(String id) {
         if (id == null || id.trim().isEmpty()) {
             return null;
@@ -314,9 +254,6 @@ public class Store implements Serializable {
         return null;
     }
 
-    /**
-     * Deactivates an employee by ID.
-     */
     public void deactivateEmployee(String id) {
         Employee employee = findEmployeeById(id);
         if (employee == null) {
@@ -325,9 +262,6 @@ public class Store implements Serializable {
         employee.deactivate();
     }
 
-    /**
-     * Validates all preconditions before creating an active rental and marking copies as rented.
-     */
     public Rental createRental(Customer customer, Employee employee, List<MovieCopy> copies, int days) {
         validateRentalRequest(customer, employee, copies, days);
 
@@ -349,9 +283,6 @@ public class Store implements Serializable {
         return rental;
     }
 
-    /**
-     * Registers the return of an active rental and returns any late fees incurred.
-     */
     public double returnRental(String rentalId, LocalDate returnDate) {
         Rental rental = findRentalById(rentalId);
         if (rental == null) {
@@ -361,9 +292,6 @@ public class Store implements Serializable {
         return rental.calculateLateFees(returnDate);
     }
 
-    /**
-     * Cancels an active rental with the given reason and releases its copies.
-     */
     public void cancelRental(String rentalId, String reason) {
         Rental rental = findRentalById(rentalId);
         if (rental == null) {
@@ -372,9 +300,6 @@ public class Store implements Serializable {
         rental.cancel(reason);
     }
 
-    /**
-     * Finds a rental by ID, or returns null if not found.
-     */
     public Rental findRentalById(String id) {
         if (id == null || id.trim().isEmpty()) {
             return null;
@@ -388,9 +313,6 @@ public class Store implements Serializable {
         return null;
     }
 
-    /**
-     * Creates and attaches a payment to the specified rental.
-     */
     public void registerPayment(String rentalId, double amount, PaymentType type, PaymentMethod method) {
         Rental rental = findRentalById(rentalId);
         if (rental == null) {
@@ -401,9 +323,6 @@ public class Store implements Serializable {
         rental.addPayment(payment);
     }
 
-    /**
-     * Returns all active rentals that are overdue on the given date.
-     */
     public List<Rental> getOverdueRentals(LocalDate today) {
         if (today == null) {
             throw new IllegalArgumentException("Reference date cannot be null.");
@@ -417,9 +336,6 @@ public class Store implements Serializable {
         return overdue;
     }
 
-    /**
-     * Returns active rentals that are already overdue or due within the specified number of days.
-     */
     public List<Rental> getDueSoonOrOverdueRentals(LocalDate referenceDate, int daysAhead) {
         if (referenceDate == null) {
             throw new IllegalArgumentException("Reference date cannot be null.");
@@ -437,9 +353,6 @@ public class Store implements Serializable {
         return alerts;
     }
 
-    /**
-     * Returns all rentals matching the given status.
-     */
     public List<Rental> getRentalsByStatus(RentalStatus status) {
         if (status == null) {
             throw new IllegalArgumentException("Status cannot be null.");
@@ -453,9 +366,6 @@ public class Store implements Serializable {
         return matches;
     }
 
-    /**
-     * Returns all rentals whose expected due date matches the given date.
-     */
     public List<Rental> getRentalsByDueDate(LocalDate dueDate) {
         if (dueDate == null) {
             throw new IllegalArgumentException("Due date cannot be null.");
@@ -469,9 +379,6 @@ public class Store implements Serializable {
         return matches;
     }
 
-    /**
-     * Returns all rentals started within the inclusive date range [startDate, endDate].
-     */
     public List<Rental> getRentalsByPeriod(LocalDate startDate, LocalDate endDate) {
         validateDateRange(startDate, endDate);
         ArrayList<Rental> matches = new ArrayList<>();
@@ -484,9 +391,6 @@ public class Store implements Serializable {
         return matches;
     }
 
-    /**
-     * Returns all rentals returned within the inclusive date range [startDate, endDate].
-     */
     public List<Rental> getReturnsByPeriod(LocalDate startDate, LocalDate endDate) {
         validateDateRange(startDate, endDate);
         ArrayList<Rental> matches = new ArrayList<>();
@@ -499,9 +403,6 @@ public class Store implements Serializable {
         return matches;
     }
 
-    /**
-     * Calculates total income across all non-cancelled rentals.
-     */
     public double calculateTotalIncome() {
         double totalIncome = 0.0;
         for (Rental rental : rentals) {
@@ -515,10 +416,6 @@ public class Store implements Serializable {
         return totalIncome;
     }
 
-    /**
-     * Recommends up to 5 available movies based on the customer's favorite categories
-     * and the most rented movies in the store.
-     */
     public List<Movie> recommendMovies(Customer customer) {
         if (customer == null) {
             throw new IllegalArgumentException("Customer cannot be null.");
@@ -566,44 +463,26 @@ public class Store implements Serializable {
         return recommendations;
     }
 
-    /**
-     * Returns the store name.
-     */
     public String getName() {
         return name;
     }
 
-    /**
-     * Returns a defensive copy of all registered categories.
-     */
     public List<Category> getCategories() {
         return new ArrayList<>(categories);
     }
 
-    /**
-     * Returns a defensive copy of all registered movies.
-     */
     public List<Movie> getMovies() {
         return new ArrayList<>(movies);
     }
 
-    /**
-     * Returns a defensive copy of all registered customers.
-     */
     public List<Customer> getCustomers() {
         return new ArrayList<>(customers);
     }
 
-    /**
-     * Returns a defensive copy of all registered employees.
-     */
     public List<Employee> getEmployees() {
         return new ArrayList<>(employees);
     }
 
-    /**
-     * Returns a defensive copy of all recorded rentals.
-     */
     public List<Rental> getRentals() {
         return new ArrayList<>(rentals);
     }

@@ -5,15 +5,9 @@ import data.StorePersistence;
 import domain.Store;
 import java.io.IOException;
 
-/**
- * Entry point and main menu coordinator for the Movie Rental System console application.
- */
 public class Main {
     private static final String DEFAULT_STORE_NAME = "Movie Rental System";
 
-    /**
-     * Starts the console application.
-     */
     public static void main(String[] args) {
         InputReader input = new InputReader();
         CatalogMenu catalogMenu = new CatalogMenu(input);

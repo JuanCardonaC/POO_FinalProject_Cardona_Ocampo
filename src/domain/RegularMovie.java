@@ -1,8 +1,5 @@
 package domain;
 
-/**
- * Movie subtype for regular catalog titles with long-rental discounts.
- */
 public class RegularMovie extends Movie {
     private static final long serialVersionUID = 1L;
 
@@ -12,16 +9,10 @@ public class RegularMovie extends Movie {
     private static final double LATE_FEE_PER_DAY = 2000.0;
     private static final int MAX_RENTAL_DAYS = 7;
 
-    /**
-     * Creates a regular movie in the given category.
-     */
     public RegularMovie(String id, String title, int releaseYear, int durationMinutes, Category category) {
         super(id, title, releaseYear, durationMinutes, category);
     }
 
-    /**
-     * Calculates the rental price, applying a discount for long rentals.
-     */
     @Override
     public double calculateRentalPrice(int days) {
         if (days < 1 || days > MAX_RENTAL_DAYS) {
@@ -35,9 +26,6 @@ public class RegularMovie extends Movie {
         return total;
     }
 
-    /**
-     * Calculates the late fee for overdue days, returning zero if not late.
-     */
     @Override
     public double calculateLateFee(int daysLate) {
         if (daysLate <= 0) {
@@ -46,17 +34,11 @@ public class RegularMovie extends Movie {
         return daysLate * LATE_FEE_PER_DAY;
     }
 
-    /**
-     * Returns the maximum allowed rental duration in days.
-     */
     @Override
     public int getMaxRentalDays() {
         return MAX_RENTAL_DAYS;
     }
 
-    /**
-     * Returns the movie type display label.
-     */
     @Override
     public String getTypeName() {
         return "Regular";
