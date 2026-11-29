@@ -1,7 +1,6 @@
 package ui;
 
 import data.CsvExporter;
-import data.CsvImporter;
 import data.SampleDataLoader;
 import data.StorePersistence;
 import domain.Category;
@@ -11,7 +10,6 @@ import domain.Rental;
 import domain.Store;
 import java.io.IOException;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -86,11 +84,10 @@ public class ReportAndDataMenu {
             System.out.println("1. Save store");
             System.out.println("2. Load store");
             System.out.println("3. Export CSV files");
-            System.out.println("4. Import movies from CSV");
-            System.out.println("5. Load sample data");
+            System.out.println("4. Load sample data");
             System.out.println("0. Back");
 
-            int option = input.readInt("Option: ", 0, 5);
+            int option = input.readInt("Option: ", 0, 4);
             if (option == 0) {
                 return store;
             }
@@ -105,9 +102,6 @@ public class ReportAndDataMenu {
                     exportCsvMenu(store);
                     break;
                 case 4:
-                    importMoviesCsv(store);
-                    break;
-                case 5:
                     store = loadSampleData(store);
                     break;
                 default:
@@ -292,20 +286,6 @@ public class ReportAndDataMenu {
             }
         } catch (IOException exception) {
             System.out.println("CSV export failed: " + exception.getMessage());
-        }
-    }
-
-    private void importMoviesCsv(Store store) {
-        String path = input.readNonEmpty("CSV file path to import: ");
-        ArrayList<String> errors = new ArrayList<>();
-        try {
-            int imported = CsvImporter.importMovies(store, path, errors);
-            System.out.println("Imported " + imported + " movie(s).");
-            for (String error : errors) {
-                System.out.println("  Skipped -> " + error);
-            }
-        } catch (IOException exception) {
-            System.out.println("CSV import failed: " + exception.getMessage());
         }
     }
 

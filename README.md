@@ -11,7 +11,7 @@ Proyecto Final — Programación Orientada a Objetos (Java)
 
 ## 2. Descripción general
 
-**Movie Rental System** es una aplicación de consola de uso interno para los empleados de una tienda de alquiler de películas. El sistema separa el catálogo de títulos (`Movie`) de los ejemplares físicos individuales (`MovieCopy`), permitiendo gestionar categorías, películas (estrenos y regulares con tarifas polimórficas), clientes, empleados, alquileres, devoluciones con cálculo de multas, pagos, reportes, persistencia binaria, exportación/importación CSV y recomendaciones de películas para apoyar la atención al cliente.
+**Movie Rental System** es una aplicación de consola de uso interno para los empleados de una tienda de alquiler de películas. El sistema separa el catálogo de títulos (`Movie`) de los ejemplares físicos individuales (`MovieCopy`), permitiendo gestionar categorías, películas (estrenos y regulares con tarifas polimórficas), clientes, empleados, alquileres, devoluciones con cálculo de multas, pagos, reportes, persistencia binaria, exportación a CSV y recomendaciones de películas para apoyar la atención al cliente.
 
 ## 3. Estructura del proyecto
 
@@ -37,7 +37,6 @@ POO_FinalProject_Cardona_Ocampo/
 │   │   └── Store.java
 │   ├── data/                    # Serialización, CSV y carga de datos de ejemplo
 │   │   ├── CsvExporter.java
-│   │   ├── CsvImporter.java
 │   │   ├── SampleDataLoader.java
 │   │   └── StorePersistence.java
 │   └── ui/                      # Menús modulares de consola
@@ -185,11 +184,6 @@ Total store income: 105000 COP
 - `exports/customers.csv`: `id,fullName,phone,email,active,activeRentals`
 - `exports/rentals.csv` (una fila por ítem): `rentalId,customerId,employeeId,rentalDate,dueDate,returnDate,status,movieId,copyCode,days,subtotal`
 - `exports/overdue_rentals.csv`: `rentalId,customerId,customerName,dueDate,daysLate,estimatedLateFees,balanceDue`
-
-### Importación CSV de películas
-- Implementada en `data.CsvImporter.importMovies(...)`.
-- Columnas esperadas (la primera línea de encabezado se ignora): `id,title,releaseYear,durationMinutes,type,categoryId,copies` donde `type` es `NEW_RELEASE` o `REGULAR`.
-- Valida cada fila pasando por `store.registerMovie(...)` y genera códigos de copia únicos (`<movieId>-C1`, `<movieId>-C2`, ...) mediante `movie.addCopy(...)`. Las filas inválidas se reportan con su número de línea sin detener la importación.
 
 ## 9. Diagrama de clases
 
