@@ -12,183 +12,145 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Console menu for reports, decision support alerts/recommendations, persistence, and CSV exports. */
 public class ReportAndDataMenu {
     private static final int MAX_ALERT_DAYS = 30;
 
     private final InputReader input;
 
+    /** Creates the reports and data menu controller backed by the given input reader. */
     public ReportAndDataMenu(InputReader input) {
         this.input = input;
     }
 
+    /** Displays and dispatches the reports and decision support submenu. */
     public void showReportsMenu(Store store) {
-        while (true) {
-            System.out.println("\n--- Reports & Decision Support ---");
-            System.out.println("1. Overdue rentals as of a date");
-            System.out.println("2. Due soon & overdue alerts");
-            System.out.println("3. Rentals & returns report by period");
-            System.out.println("4. Customer rental history");
-            System.out.println("5. Total store income");
-            System.out.println("6. Movie recommendations for a customer");
-            System.out.println("0. Back");
+        String menuText = """
 
-            int option = input.readInt("Option: ", 0, 6);
-            if (option == 0) {
-                return;
+                --- Reports & Decision Support ---
+                1. Overdue rentals as of a date
+                2. Due soon & overdue alerts
+                3. Rentals & returns report by period
+                4. Customer rental history
+                5. Total store income
+                6. Movie recommendations for a customer
+                0. Back""";
+        input.runMenuLoop(menuText, 6, option -> {
+            switch (option) {
+                case 1 -> showOverdueReport(store);
+                case 2 -> showDueSoonAlerts(store);
+                case 3 -> showPeriodReport(store);
+                case 4 -> showCustomerHistory(store);
+                case 5 -> System.out.printf("Total store income: %.0f COP%n", store.calculateTotalIncome());
+                case 6 -> showRecommendations(store);
+                default -> { }
             }
-            try {
-                switch (option) {
-                    case 1:
-                        showOverdueReport(store);
-                        break;
-                    case 2:
-                        showDueSoonAlerts(store);
-                        break;
-                    case 3:
-                        showPeriodReport(store);
-                        break;
-                    case 4:
-                        showCustomerHistory(store);
-                        break;
-                    case 5:
-                        System.out.printf("Total store income: %.0f COP%n", store.calculateTotalIncome());
-                        break;
-                    case 6:
-                        showRecommendations(store);
-                        break;
-                    default:
-                        break;
-                }
-            } catch (IllegalArgumentException | IllegalStateException exception) {
-                System.out.println("Error: " + exception.getMessage());
-            }
-        }
+        });
     }
 
+    /** Displays and dispatches persistence, CSV export, and sample data operations. */
     public Store showDataMenu(Store store) {
         while (true) {
-            System.out.println("\n--- Data Menu ---");
-            System.out.println("1. Save store");
-            System.out.println("2. Load store");
-            System.out.println("3. Export CSV files");
-            System.out.println("4. Load sample data");
-            System.out.println("0. Back");
+            System.out.println("""
 
+                    --- Data Menu ---
+                    1. Save store
+                    2. Load store
+                    3. Export CSV files
+                    4. Load sample data
+                    0. Back""");
             int option = input.readInt("Option: ", 0, 4);
-            if (option == 0) {
-                return store;
-            }
             switch (option) {
-                case 1:
-                    saveStore(store);
-                    break;
-                case 2:
-                    store = loadStore(store);
-                    break;
-                case 3:
-                    exportCsvMenu(store);
-                    break;
-                case 4:
-                    store = loadSampleData(store);
-                    break;
-                default:
-                    break;
+                case 0 -> { return store; }
+                case 1 -> saveStore(store);
+                case 2 -> store = loadStore(store);
+                case 3 -> exportCsvMenu(store);
+                case 4 -> store = loadSampleData(store);
+                default -> { }
             }
         }
     }
 
+    /** Prints rentals overdue as of a chosen reference date. */
     private void showOverdueReport(Store store) {
         LocalDate referenceDate = input.readDateOrToday("Reference date (yyyy-MM-dd, Enter for today): ");
-        List<Rental> overdueRentals = store.getOverdueRentals(referenceDate);
-        if (overdueRentals.isEmpty()) {
-            System.out.println("No overdue rentals as of " + referenceDate + ".");
-            return;
-        }
-        System.out.printf("%-8s %-20s %-11s %-9s %-15s%n",
-                "Rental", "Customer", "Due Date", "Days Late", "Est. Late Fee");
-        System.out.println("-------------------------------------------------------------------");
-        for (Rental rental : overdueRentals) {
-            System.out.printf("%-8s %-20s %-11s %-9d %-15.0f%n",
-                    rental.getId(),
-                    input.truncate(rental.getCustomer().getFullName(), 20),
-                    rental.getDueDate(),
-                    rental.getDaysLate(referenceDate),
-                    rental.calculateLateFees(referenceDate));
-        }
+        printAlertTable(store.getOverdueRentals(referenceDate), referenceDate, false,
+                "No overdue rentals as of " + referenceDate + ".");
     }
 
+    /** Prints active rentals that are overdue or due within the selected day window. */
     private void showDueSoonAlerts(Store store) {
         LocalDate referenceDate = input.readDateOrToday("Reference date (yyyy-MM-dd, Enter for today): ");
         int daysAhead = input.readInt("Alert window in days (0-30, e.g. 2): ", 0, MAX_ALERT_DAYS);
-        List<Rental> alerts = store.getDueSoonOrOverdueRentals(referenceDate, daysAhead);
-        if (alerts.isEmpty()) {
-            System.out.println("No overdue or due-soon rentals within " + daysAhead + " day(s).");
+        printAlertTable(store.getDueSoonOrOverdueRentals(referenceDate, daysAhead), referenceDate, true,
+                "No overdue or due-soon rentals within " + daysAhead + " day(s).");
+    }
+
+    /** Prints a shared formatted table for overdue rentals and due-soon alerts. */
+    private void printAlertTable(List<Rental> rentals, LocalDate referenceDate,
+            boolean showAlertLabel, String emptyMessage) {
+        if (rentals.isEmpty()) {
+            System.out.println(emptyMessage);
             return;
         }
+        String thirdCol = showAlertLabel ? "Alert" : "Days Late";
         System.out.printf("%-8s %-20s %-11s %-10s %-15s%n",
-                "Rental", "Customer", "Due Date", "Alert", "Est. Late Fee");
+                "Rental", "Customer", "Due Date", thirdCol, "Est. Late Fee");
         System.out.println("--------------------------------------------------------------------");
-        for (Rental rental : alerts) {
-            String alertLabel = rental.isOverdue(referenceDate) ? "OVERDUE" : "DUE SOON";
+        for (Rental rental : rentals) {
+            String value = showAlertLabel
+                    ? (rental.isOverdue(referenceDate) ? "OVERDUE" : "DUE SOON")
+                    : String.valueOf(rental.getDaysLate(referenceDate));
             System.out.printf("%-8s %-20s %-11s %-10s %-15.0f%n",
-                    rental.getId(),
-                    input.truncate(rental.getCustomer().getFullName(), 20),
-                    rental.getDueDate(),
-                    alertLabel,
-                    rental.calculateLateFees(referenceDate));
+                    rental.getId(), input.truncate(rental.getCustomer().getFullName(), 20),
+                    rental.getDueDate(), value, rental.calculateLateFees(referenceDate));
         }
     }
 
+    /** Prints rentals started and returns recorded within an inclusive date range. */
     private void showPeriodReport(Store store) {
         LocalDate startDate = input.readDateOrToday("Start date (yyyy-MM-dd, Enter for today): ");
         LocalDate endDate = input.readDateOrToday("End date (yyyy-MM-dd, Enter for today): ");
+        printPeriodSection("Rentals started between " + startDate + " and " + endDate,
+                store.getRentalsByPeriod(startDate, endDate), "No rentals started in this period.", false);
+        printPeriodSection("Returns recorded between " + startDate + " and " + endDate,
+                store.getReturnsByPeriod(startDate, endDate), "No returns recorded in this period.", true);
+    }
 
-        List<Rental> periodRentals = store.getRentalsByPeriod(startDate, endDate);
-        List<Rental> periodReturns = store.getReturnsByPeriod(startDate, endDate);
-
-        System.out.println("\nRentals started between " + startDate + " and " + endDate
-                + " (" + periodRentals.size() + "):");
-        if (periodRentals.isEmpty()) {
-            System.out.println("  No rentals started in this period.");
-        } else {
-            for (Rental rental : periodRentals) {
-                System.out.printf("  - %s | Base: %.0f COP%n", rental, rental.calculateBaseTotal());
-            }
+    /** Prints one section of the period report showing either base totals or late fees. */
+    private void printPeriodSection(String title, List<Rental> list, String emptyMsg, boolean returnsMode) {
+        System.out.println("\n" + title + " (" + list.size() + "):");
+        if (list.isEmpty()) {
+            System.out.println("  " + emptyMsg);
+            return;
         }
-
-        System.out.println("\nReturns recorded between " + startDate + " and " + endDate
-                + " (" + periodReturns.size() + "):");
-        if (periodReturns.isEmpty()) {
-            System.out.println("  No returns recorded in this period.");
-        } else {
-            for (Rental rental : periodReturns) {
-                double lateFee = rental.calculateLateFees(rental.getReturnDate());
-                System.out.printf("  - %s | Late fee: %.0f COP%n", rental, lateFee);
-            }
+        for (Rental r : list) {
+            double amount = returnsMode ? r.calculateLateFees(r.getReturnDate()) : r.calculateBaseTotal();
+            String label = returnsMode ? "Late fee" : "Base";
+            System.out.printf("  - %s | %s: %.0f COP%n", r, label, amount);
         }
     }
 
+    /** Displays a customer's complete rental history from the reports menu. */
     private void showCustomerHistory(Store store) {
-        Customer customer = store.findCustomerById(input.readNonEmpty("Customer ID: "));
+        Customer customer = input.requireFound(
+                store.findCustomerById(input.readNonEmpty("Customer ID: ")), "Customer not found.");
         if (customer == null) {
-            System.out.println("Customer not found.");
             return;
         }
-        List<Rental> history = customer.getRentalHistory();
-        if (history.isEmpty()) {
+        if (customer.getRentalHistory().isEmpty()) {
             System.out.println(customer.getFullName() + " has no rental history.");
             return;
         }
         System.out.println("Rental history for " + customer.getFullName() + ":");
-        for (Rental rental : history) {
-            System.out.println("  - " + rental + " | Balance: " + String.format("%.0f COP", rental.getBalanceDue()));
-        }
+        input.printRentalHistoryList(customer);
     }
 
+    /** Displays personalized available movie recommendations with the explanation for each suggestion. */
     private void showRecommendations(Store store) {
-        Customer customer = store.findCustomerById(input.readNonEmpty("Customer ID: "));
+        Customer customer = input.requireFound(
+                store.findCustomerById(input.readNonEmpty("Customer ID: ")), "Customer not found.");
         if (customer == null) {
-            System.out.println("Customer not found.");
             return;
         }
         List<Movie> recommendations = store.recommendMovies(customer);
@@ -198,22 +160,19 @@ public class ReportAndDataMenu {
         }
         List<Category> rentedCategories = customer.getRentedCategories();
         System.out.println("Recommendations for " + customer.getFullName() + ":");
-        System.out.printf("%-8s %-24s %-12s %-12s %-34s%n",
-                "ID", "Title", "Type", "Category", "Reason");
+        System.out.printf("%-8s %-24s %-12s %-12s %-34s%n", "ID", "Title", "Type", "Category", "Reason");
         System.out.println("----------------------------------------------------------------------------------------------");
-        for (Movie movie : recommendations) {
-            String reason = isInCategories(rentedCategories, movie.getCategory())
-                    ? "based on your history in " + movie.getCategory().getName()
+        for (Movie m : recommendations) {
+            String reason = isInCategories(rentedCategories, m.getCategory())
+                    ? "based on your history in " + m.getCategory().getName()
                     : "most rented in the store";
             System.out.printf("%-8s %-24s %-12s %-12s %-34s%n",
-                    movie.getId(),
-                    input.truncate(movie.getTitle(), 24),
-                    movie.getTypeName(),
-                    input.truncate(movie.getCategory().getName(), 12),
-                    reason);
+                    m.getId(), input.truncate(m.getTitle(), 24), m.getTypeName(),
+                    input.truncate(m.getCategory().getName(), 12), reason);
         }
     }
 
+    /** Checks whether a category exists inside the customer's previously rented categories. */
     private boolean isInCategories(List<Category> categories, Category target) {
         for (Category category : categories) {
             if (category.getId().equalsIgnoreCase(target.getId())) {
@@ -223,6 +182,7 @@ public class ReportAndDataMenu {
         return false;
     }
 
+    /** Persists the current store state to the default serialized storage file. */
     private void saveStore(Store store) {
         try {
             StorePersistence.save(store, StorePersistence.DEFAULT_PATH);
@@ -232,6 +192,7 @@ public class ReportAndDataMenu {
         }
     }
 
+    /** Loads a saved store snapshot from disk, keeping the current store on failure. */
     private Store loadStore(Store currentStore) {
         try {
             Store loaded = StorePersistence.load(StorePersistence.DEFAULT_PATH);
@@ -247,35 +208,38 @@ public class ReportAndDataMenu {
         }
     }
 
+    /** Prompts for CSV export targets and writes the requested report files. */
     private void exportCsvMenu(Store store) {
         System.out.println("Export CSV: 1. Movies | 2. Customers | 3. Rentals | 4. Overdue | 5. Export all");
         int choice = input.readInt("Select export (1-5): ", 1, 5);
         try {
             if (choice == 1 || choice == 5) {
-                CsvExporter.exportMovies(store.getMovies(), CsvExporter.DEFAULT_DIR + "/movies.csv");
-                System.out.println("Exported " + CsvExporter.DEFAULT_DIR + "/movies.csv");
+                exportAndLog("movies.csv", path -> CsvExporter.exportMovies(store.getMovies(), path));
             }
             if (choice == 2 || choice == 5) {
-                CsvExporter.exportCustomers(store.getCustomers(), CsvExporter.DEFAULT_DIR + "/customers.csv");
-                System.out.println("Exported " + CsvExporter.DEFAULT_DIR + "/customers.csv");
+                exportAndLog("customers.csv", path -> CsvExporter.exportCustomers(store.getCustomers(), path));
             }
             if (choice == 3 || choice == 5) {
-                CsvExporter.exportRentals(store.getRentals(), CsvExporter.DEFAULT_DIR + "/rentals.csv");
-                System.out.println("Exported " + CsvExporter.DEFAULT_DIR + "/rentals.csv");
+                exportAndLog("rentals.csv", path -> CsvExporter.exportRentals(store.getRentals(), path));
             }
             if (choice == 4 || choice == 5) {
-                LocalDate referenceDate = input.readDateOrToday("Overdue date (yyyy-MM-dd, Enter for today): ");
-                CsvExporter.exportOverdueRentals(
-                        store.getOverdueRentals(referenceDate),
-                        referenceDate,
-                        CsvExporter.DEFAULT_DIR + "/overdue_rentals.csv");
-                System.out.println("Exported " + CsvExporter.DEFAULT_DIR + "/overdue_rentals.csv");
+                LocalDate refDate = input.readDateOrToday("Overdue date (yyyy-MM-dd, Enter for today): ");
+                exportAndLog("overdue_rentals.csv",
+                        path -> CsvExporter.exportOverdueRentals(store.getOverdueRentals(refDate), refDate, path));
             }
         } catch (IOException exception) {
             System.out.println("CSV export failed: " + exception.getMessage());
         }
     }
 
+    /** Executes an IO export task inside CsvExporter.DEFAULT_DIR and logs the created file path. */
+    private void exportAndLog(String fileName, CsvTask task) throws IOException {
+        String path = CsvExporter.DEFAULT_DIR + "/" + fileName;
+        task.run(path);
+        System.out.println("Exported " + path);
+    }
+
+    /** Replaces the store with fresh sample data after confirming if existing records exist. */
     private Store loadSampleData(Store currentStore) {
         boolean hasExistingData = !currentStore.getCategories().isEmpty()
                 || !currentStore.getMovies().isEmpty()
@@ -288,5 +252,11 @@ public class ReportAndDataMenu {
         SampleDataLoader.load(freshStore);
         System.out.println("Sample data loaded.");
         return freshStore;
+    }
+
+    /** Functional interface representing a CSV export operation writing to a target path. */
+    @FunctionalInterface
+    private interface CsvTask {
+        void run(String path) throws IOException;
     }
 }

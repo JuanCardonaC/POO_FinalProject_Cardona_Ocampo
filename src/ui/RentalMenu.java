@@ -15,79 +15,56 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Console menu handling rental checkout, returns, cancellations, queries, and payments. */
 public class RentalMenu {
     private static final int MAX_DAYS_INPUT = 30;
 
     private final InputReader input;
 
+    /** Creates the rental menu controller backed by the given input reader. */
     public RentalMenu(InputReader input) {
         this.input = input;
     }
 
+    /** Displays and dispatches the rental management submenu. */
     public void showRentalsMenu(Store store) {
-        while (true) {
-            System.out.println("\n--- Rentals Menu ---");
-            System.out.println("1. Create rental              6. Filter rentals by due date");
-            System.out.println("2. Return rental              7. Find rentals by customer");
-            System.out.println("3. Cancel rental              8. View rental details (by ID)");
-            System.out.println("4. List all rentals           9. Register extra payment");
-            System.out.println("5. Filter rentals by status   0. Back");
+        String menuText = """
 
-            int option = input.readInt("Option: ", 0, 9);
-            if (option == 0) {
-                return;
-            }
-            try {
-                handleOption(store, option);
-            } catch (IllegalArgumentException | IllegalStateException exception) {
-                System.out.println("Error: " + exception.getMessage());
-            }
-        }
+                --- Rentals Menu ---
+                1. Create rental              6. Filter rentals by due date
+                2. Return rental              7. Find rentals by customer
+                3. Cancel rental              8. View rental details (by ID)
+                4. List all rentals           9. Register extra payment
+                5. Filter rentals by status   0. Back""";
+        input.runMenuLoop(menuText, 9, option -> handleOption(store, option));
     }
 
+    /** Routes a selected rental menu option to its handler. */
     private void handleOption(Store store, int option) {
         switch (option) {
-            case 1:
-                createRental(store);
-                break;
-            case 2:
-                returnRental(store);
-                break;
-            case 3:
-                cancelRental(store);
-                break;
-            case 4:
-                printRentalsTable(store.getRentals());
-                break;
-            case 5:
-                filterByStatus(store);
-                break;
-            case 6:
-                filterByDueDate(store);
-                break;
-            case 7:
-                findByCustomer(store);
-                break;
-            case 8:
-                viewRentalDetails(store);
-                break;
-            case 9:
-                registerExtraPayment(store);
-                break;
-            default:
-                break;
+            case 1 -> createRental(store);
+            case 2 -> returnRental(store);
+            case 3 -> cancelRental(store);
+            case 4 -> printRentalsTable(store.getRentals());
+            case 5 -> filterByStatus(store);
+            case 6 -> filterByDueDate(store);
+            case 7 -> findByCustomer(store);
+            case 8 -> viewRentalDetails(store);
+            case 9 -> registerExtraPayment(store);
+            default -> { }
         }
     }
 
+    /** Guides the employee through creating a rental and recording initial payment. */
     private void createRental(Store store) {
-        Customer customer = store.findCustomerById(input.readNonEmpty("Customer ID: "));
+        Customer customer = input.requireFound(
+                store.findCustomerById(input.readNonEmpty("Customer ID: ")), "Customer not found.");
         if (customer == null) {
-            System.out.println("Customer not found.");
             return;
         }
-        Employee employee = store.findEmployeeById(input.readNonEmpty("Employee ID: "));
+        Employee employee = input.requireFound(
+                store.findEmployeeById(input.readNonEmpty("Employee ID: ")), "Employee not found.");
         if (employee == null) {
-            System.out.println("Employee not found.");
             return;
         }
 
@@ -114,24 +91,25 @@ public class RentalMenu {
         System.out.printf("Initial payment recorded. Remaining balance: %.0f COP%n", rental.getBalanceDue());
     }
 
+    /** Prompts interactively for physical copy codes to include in a rental. */
     private ArrayList<MovieCopy> selectCopies(Store store) {
         ArrayList<MovieCopy> selected = new ArrayList<>();
         while (true) {
             String copyCode = input.readOptional("Copy code to add (Enter to finish): ");
             if (copyCode.isEmpty()) {
-                break;
+                return selected;
             }
             MovieCopy copy = store.findCopyByCode(copyCode);
             if (copy == null) {
                 System.out.println("  Copy not found: " + copyCode);
-                continue;
+            } else {
+                selected.add(copy);
+                System.out.println("  Added copy " + copy.getCode() + " (" + copy.getMovie().getTitle() + ").");
             }
-            selected.add(copy);
-            System.out.println("  Added copy " + copy.getCode() + " (" + copy.getMovie().getTitle() + ").");
         }
-        return selected;
     }
 
+    /** Registers a rental return and collects any accrued late fee payment. */
     private void returnRental(Store store) {
         String rentalId = input.readNonEmpty("Rental ID to return: ");
         LocalDate returnDate = input.readDateOrToday("Return date (yyyy-MM-dd, Enter for today): ");
@@ -140,48 +118,51 @@ public class RentalMenu {
 
         System.out.println("Rental " + rentalId + " marked as RETURNED.");
         if (lateFee > 0) {
-            System.out.printf("Late fee (%d day(s) late): %.0f COP%n",
-                    rental.getDaysLate(returnDate), lateFee);
-            PaymentMethod method = input.readPaymentMethod();
-            store.registerPayment(rentalId, lateFee, PaymentType.LATE_FEE, method);
+            System.out.printf("Late fee (%d day(s) late): %.0f COP%n", rental.getDaysLate(returnDate), lateFee);
+            store.registerPayment(rentalId, lateFee, PaymentType.LATE_FEE, input.readPaymentMethod());
             System.out.println("Late fee payment recorded.");
         }
         System.out.printf("Remaining balance: %.0f COP%n", rental.getBalanceDue());
     }
 
+    /** Cancels an active rental with a documented reason and releases its copies. */
     private void cancelRental(Store store) {
         String rentalId = input.readNonEmpty("Rental ID to cancel: ");
-        String reason = input.readNonEmpty("Cancellation reason: ");
-        store.cancelRental(rentalId, reason);
+        store.cancelRental(rentalId, input.readNonEmpty("Cancellation reason: "));
         System.out.println("Rental " + rentalId + " cancelled and copies released.");
     }
 
+    /** Filters and prints rentals matching a selected status. */
     private void filterByStatus(Store store) {
         System.out.println("Status: 1. ACTIVE | 2. RETURNED | 3. CANCELLED");
-        int choice = input.readInt("Select status (1-3): ", 1, 3);
-        RentalStatus status = (choice == 1) ? RentalStatus.ACTIVE
-                : (choice == 2) ? RentalStatus.RETURNED : RentalStatus.CANCELLED;
+        RentalStatus status = switch (input.readInt("Select status (1-3): ", 1, 3)) {
+            case 1 -> RentalStatus.ACTIVE;
+            case 2 -> RentalStatus.RETURNED;
+            default -> RentalStatus.CANCELLED;
+        };
         printRentalsTable(store.getRentalsByStatus(status));
     }
 
+    /** Filters and prints rentals matching a specified scheduled due date. */
     private void filterByDueDate(Store store) {
-        LocalDate dueDate = input.readDateOrToday("Expected due date (yyyy-MM-dd, Enter for today): ");
-        printRentalsTable(store.getRentalsByDueDate(dueDate));
+        printRentalsTable(store.getRentalsByDueDate(
+                input.readDateOrToday("Expected due date (yyyy-MM-dd, Enter for today): ")));
     }
 
+    /** Finds and displays all rentals associated with a customer ID. */
     private void findByCustomer(Store store) {
-        Customer customer = store.findCustomerById(input.readNonEmpty("Customer ID: "));
-        if (customer == null) {
-            System.out.println("Customer not found.");
-            return;
+        Customer customer = input.requireFound(
+                store.findCustomerById(input.readNonEmpty("Customer ID: ")), "Customer not found.");
+        if (customer != null) {
+            printRentalsTable(customer.getRentalHistory());
         }
-        printRentalsTable(customer.getRentalHistory());
     }
 
+    /** Displays full line items, payments, and balances for a specific rental ID. */
     private void viewRentalDetails(Store store) {
-        Rental rental = store.findRentalById(input.readNonEmpty("Rental ID: "));
+        Rental rental = input.requireFound(
+                store.findRentalById(input.readNonEmpty("Rental ID: ")), "Rental not found.");
         if (rental == null) {
-            System.out.println("Rental not found.");
             return;
         }
         System.out.println("Rental " + rental.getId() + " [" + rental.getStatus() + "]");
@@ -208,31 +189,39 @@ public class RentalMenu {
                 rental.calculateBaseTotal(), rental.getBalanceDue());
     }
 
+    /** Records an additional payment against an existing rental with a remaining balance. */
     private void registerExtraPayment(Store store) {
         String rentalId = input.readNonEmpty("Rental ID: ");
-        Rental rental = store.findRentalById(rentalId);
+        Rental rental = input.requireFound(store.findRentalById(rentalId), "Rental not found.");
         if (rental == null) {
-            System.out.println("Rental not found.");
             return;
         }
-        System.out.printf("Current balance due: %.0f COP%n", rental.getBalanceDue());
+        if (rental.getStatus() == RentalStatus.CANCELLED) {
+            System.out.println("Cannot add a payment to a cancelled rental.");
+            return;
+        }
+        double balance = rental.getBalanceDue();
+        System.out.printf("Current balance due: %.0f COP%n", balance);
+        if (balance <= 0.0) {
+            System.out.println("No pending balance for this rental.");
+            return;
+        }
         double amount = input.readDouble("Payment amount (COP): ", 0.01);
-        PaymentType type = input.readPaymentType();
-        PaymentMethod method = input.readPaymentMethod();
-        store.registerPayment(rentalId, amount, type, method);
+        store.registerPayment(rentalId, amount, input.readPaymentType(), input.readPaymentMethod());
         System.out.printf("Payment recorded. New balance: %.0f COP%n", rental.getBalanceDue());
     }
 
+    /** Lists available movies together with their available physical copy codes. */
     private void printAvailableCopies(List<Movie> availableMovies) {
         System.out.println("Available movies and copies:");
         for (Movie movie : availableMovies) {
             StringBuilder codes = new StringBuilder();
             List<MovieCopy> copies = movie.getAvailableCopies();
-            for (int index = 0; index < copies.size(); index++) {
-                if (index > 0) {
+            for (int i = 0; i < copies.size(); i++) {
+                if (i > 0) {
                     codes.append(", ");
                 }
-                codes.append(copies.get(index).getCode());
+                codes.append(copies.get(i).getCode());
             }
             System.out.printf("  %-7s %-24s [%-11s] Max %d d | Copies: %s%n",
                     movie.getId(), input.truncate(movie.getTitle(), 24),
@@ -240,6 +229,7 @@ public class RentalMenu {
         }
     }
 
+    /** Prints a summary table of rental records. */
     private void printRentalsTable(List<Rental> rentals) {
         if (rentals.isEmpty()) {
             System.out.println("No rentals found.");
@@ -248,14 +238,10 @@ public class RentalMenu {
         System.out.printf("%-8s %-18s %-11s %-11s %-10s %-12s%n",
                 "ID", "Customer", "Rental Date", "Due Date", "Status", "Balance COP");
         System.out.println("----------------------------------------------------------------------------");
-        for (Rental rental : rentals) {
+        for (Rental r : rentals) {
             System.out.printf("%-8s %-18s %-11s %-11s %-10s %-12.0f%n",
-                    rental.getId(),
-                    input.truncate(rental.getCustomer().getFullName(), 18),
-                    rental.getRentalDate(),
-                    rental.getDueDate(),
-                    rental.getStatus(),
-                    rental.getBalanceDue());
+                    r.getId(), input.truncate(r.getCustomer().getFullName(), 18),
+                    r.getRentalDate(), r.getDueDate(), r.getStatus(), r.getBalanceDue());
         }
     }
 }

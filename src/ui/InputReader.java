@@ -1,18 +1,25 @@
 package ui;
 
+import domain.Customer;
 import domain.PaymentMethod;
 import domain.PaymentType;
+import domain.Rental;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Scanner;
+import java.util.function.IntConsumer;
 
+/** Shared console input validation, menu-loop dispatch, and formatting helpers for the UI layer. */
 public class InputReader {
     private final Scanner scanner;
 
+    /** Initializes the reader wrapping standard console input. */
     public InputReader() {
         this.scanner = new Scanner(System.in);
     }
 
+    /** Prompts until a non-empty trimmed string is entered. */
     public String readNonEmpty(String prompt) {
         while (true) {
             System.out.print(prompt);
@@ -24,17 +31,18 @@ public class InputReader {
         }
     }
 
+    /** Prompts once and returns the trimmed input string, allowing an empty response. */
     public String readOptional(String prompt) {
         System.out.print(prompt);
         return nextLineSafe();
     }
 
+    /** Prompts until an integer within the inclusive range [min, max] is entered. */
     public int readInt(String prompt, int min, int max) {
         while (true) {
             System.out.print(prompt);
-            String line = nextLineSafe();
             try {
-                int value = Integer.parseInt(line);
+                int value = Integer.parseInt(nextLineSafe());
                 if (value >= min && value <= max) {
                     return value;
                 }
@@ -45,12 +53,12 @@ public class InputReader {
         }
     }
 
+    /** Prompts until a decimal value greater than or equal to min is entered. */
     public double readDouble(String prompt, double min) {
         while (true) {
             System.out.print(prompt);
-            String line = nextLineSafe();
             try {
-                double value = Double.parseDouble(line);
+                double value = Double.parseDouble(nextLineSafe());
                 if (value >= min) {
                     return value;
                 }
@@ -61,6 +69,7 @@ public class InputReader {
         }
     }
 
+    /** Prompts for an ISO date (yyyy-MM-dd), returning today's date when left blank. */
     public LocalDate readDateOrToday(String prompt) {
         while (true) {
             System.out.print(prompt);
@@ -76,6 +85,7 @@ public class InputReader {
         }
     }
 
+    /** Prompts for a yes/no confirmation and returns true for yes. */
     public boolean readYesNo(String prompt) {
         while (true) {
             System.out.print(prompt + " (y/n): ");
@@ -90,24 +100,59 @@ public class InputReader {
         }
     }
 
+    /** Prompts the user to select one of the available payment methods. */
     public PaymentMethod readPaymentMethod() {
         System.out.println("  Payment method: 1. CASH | 2. CARD | 3. TRANSFER");
-        int choice = readInt("  Select method (1-3): ", 1, 3);
-        if (choice == 1) {
-            return PaymentMethod.CASH;
-        }
-        if (choice == 2) {
-            return PaymentMethod.CARD;
-        }
-        return PaymentMethod.TRANSFER;
+        return switch (readInt("  Select method (1-3): ", 1, 3)) {
+            case 1 -> PaymentMethod.CASH;
+            case 2 -> PaymentMethod.CARD;
+            default -> PaymentMethod.TRANSFER;
+        };
     }
 
+    /** Prompts the user to select whether the payment covers rental fees or late fees. */
     public PaymentType readPaymentType() {
         System.out.println("  Payment type: 1. RENTAL | 2. LATE_FEE");
-        int choice = readInt("  Select type (1-2): ", 1, 2);
-        return (choice == 1) ? PaymentType.RENTAL : PaymentType.LATE_FEE;
+        return (readInt("  Select type (1-2): ", 1, 2) == 1) ? PaymentType.RENTAL : PaymentType.LATE_FEE;
     }
 
+    /** Runs a submenu loop until option 0 is chosen while catching domain validation errors. */
+    public void runMenuLoop(String menuText, int maxOption, IntConsumer handler) {
+        while (true) {
+            System.out.println(menuText);
+            int option = readInt("Option: ", 0, maxOption);
+            if (option == 0) {
+                return;
+            }
+            try {
+                handler.accept(option);
+            } catch (IllegalArgumentException | IllegalStateException exception) {
+                System.out.println("Error: " + exception.getMessage());
+            }
+        }
+    }
+
+    /** Returns the entity if non-null; otherwise prints a message and returns null. */
+    public <T> T requireFound(T entity, String notFoundMessage) {
+        if (entity == null) {
+            System.out.println(notFoundMessage);
+        }
+        return entity;
+    }
+
+    /** Prints the formatted rental history and balance summary for a customer. */
+    public void printRentalHistoryList(Customer customer) {
+        List<Rental> history = customer.getRentalHistory();
+        if (history.isEmpty()) {
+            System.out.println("  No rentals in history.");
+            return;
+        }
+        for (Rental rental : history) {
+            System.out.println("  - " + rental + " | Balance: " + String.format("%.0f COP", rental.getBalanceDue()));
+        }
+    }
+
+    /** Truncates long strings to fit fixed-width console table columns. */
     public String truncate(String text, int maxLength) {
         if (text == null || text.length() <= maxLength) {
             return (text == null) ? "" : text;
@@ -115,14 +160,13 @@ public class InputReader {
         return text.substring(0, maxLength - 2) + "..";
     }
 
+    /** Closes the underlying input scanner. */
     public void close() {
         scanner.close();
     }
 
+    /** Reads and trims the next console line safely when input ends. */
     private String nextLineSafe() {
-        if (!scanner.hasNextLine()) {
-            return "";
-        }
-        return scanner.nextLine().trim();
+        return scanner.hasNextLine() ? scanner.nextLine().trim() : "";
     }
 }

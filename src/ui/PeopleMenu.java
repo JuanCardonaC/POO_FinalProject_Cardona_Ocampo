@@ -2,96 +2,76 @@ package ui;
 
 import domain.Customer;
 import domain.Employee;
-import domain.Rental;
 import domain.Store;
 import java.util.List;
 
+/** Console menu handling customer and employee registration, listing, updates, and deactivation. */
 public class PeopleMenu {
     private final InputReader input;
 
+    /** Creates the people menu controller backed by the given input reader. */
     public PeopleMenu(InputReader input) {
         this.input = input;
     }
 
+    /** Displays and dispatches the customer management submenu. */
     public void showCustomersMenu(Store store) {
-        while (true) {
-            System.out.println("\n--- Customers Menu ---");
-            System.out.println("1. Register customer");
-            System.out.println("2. List customers");
-            System.out.println("3. Find customer by ID (with history)");
-            System.out.println("4. Edit phone / email");
-            System.out.println("5. Deactivate customer");
-            System.out.println("6. Delete customer (no rental history)");
-            System.out.println("0. Back");
+        String menuText = """
 
-            int option = input.readInt("Option: ", 0, 6);
-            if (option == 0) {
-                return;
-            }
-            try {
-                handleCustomerOption(store, option);
-            } catch (IllegalArgumentException | IllegalStateException exception) {
-                System.out.println("Error: " + exception.getMessage());
-            }
-        }
+                --- Customers Menu ---
+                1. Register customer
+                2. List customers
+                3. Find customer by ID (with history)
+                4. Edit phone / email
+                5. Deactivate customer
+                6. Delete customer (no rental history)
+                0. Back""";
+        input.runMenuLoop(menuText, 6, option -> handleCustomerOption(store, option));
     }
 
+    /** Displays and dispatches the employee management submenu. */
     public void showEmployeesMenu(Store store) {
-        while (true) {
-            System.out.println("\n--- Employees Menu ---");
-            System.out.println("1. Register employee");
-            System.out.println("2. List employees");
-            System.out.println("3. Edit position / phone / email");
-            System.out.println("4. Deactivate employee");
-            System.out.println("0. Back");
+        String menuText = """
 
-            int option = input.readInt("Option: ", 0, 4);
-            if (option == 0) {
-                return;
-            }
-            try {
-                handleEmployeeOption(store, option);
-            } catch (IllegalArgumentException | IllegalStateException exception) {
-                System.out.println("Error: " + exception.getMessage());
-            }
-        }
+                --- Employees Menu ---
+                1. Register employee
+                2. List employees
+                3. Edit position / phone / email
+                4. Deactivate employee
+                0. Back""";
+        input.runMenuLoop(menuText, 4, option -> handleEmployeeOption(store, option));
     }
 
+    /** Routes a selected customer menu option to its handler. */
     private void handleCustomerOption(Store store, int option) {
         switch (option) {
-            case 1:
+            case 1 -> {
                 String id = input.readNonEmpty("Customer ID: ");
                 String fullName = input.readNonEmpty("Full name: ");
                 String phone = input.readNonEmpty("Phone (7-15 digits): ");
                 String email = input.readNonEmpty("Email: ");
                 store.registerCustomer(new Customer(id, fullName, phone, email));
                 System.out.println("Customer registered.");
-                break;
-            case 2:
-                printCustomersTable(store.getCustomers());
-                break;
-            case 3:
-                findCustomerWithHistory(store);
-                break;
-            case 4:
-                editCustomer(store);
-                break;
-            case 5:
+            }
+            case 2 -> printCustomersTable(store.getCustomers());
+            case 3 -> findCustomerWithHistory(store);
+            case 4 -> editCustomer(store);
+            case 5 -> {
                 store.deactivateCustomer(input.readNonEmpty("Customer ID to deactivate: "));
                 System.out.println("Customer deactivated.");
-                break;
-            case 6:
+            }
+            case 6 -> {
                 store.removeCustomer(input.readNonEmpty("Customer ID to delete: "));
                 System.out.println("Customer deleted.");
-                break;
-            default:
-                break;
+            }
+            default -> { }
         }
     }
 
+    /** Routes a selected employee menu option to its handler. */
     private void handleEmployeeOption(Store store, int option) {
         switch (option) {
-            case 1:
+            case 1 -> {
                 String id = input.readNonEmpty("Employee ID: ");
                 String fullName = input.readNonEmpty("Full name: ");
                 String phone = input.readNonEmpty("Phone (7-15 digits): ");
@@ -99,45 +79,37 @@ public class PeopleMenu {
                 String position = input.readNonEmpty("Position: ");
                 store.registerEmployee(new Employee(id, fullName, phone, email, position));
                 System.out.println("Employee registered.");
-                break;
-            case 2:
-                printEmployeesTable(store.getEmployees());
-                break;
-            case 3:
-                editEmployee(store);
-                break;
-            case 4:
+            }
+            case 2 -> printEmployeesTable(store.getEmployees());
+            case 3 -> editEmployee(store);
+            case 4 -> {
                 store.deactivateEmployee(input.readNonEmpty("Employee ID to deactivate: "));
                 System.out.println("Employee deactivated.");
-                break;
-            default:
-                break;
+            }
+            default -> { }
         }
     }
 
+    /** Finds a customer by ID and prints their profile alongside rental history. */
     private void findCustomerWithHistory(Store store) {
-        Customer customer = store.findCustomerById(input.readNonEmpty("Customer ID: "));
+        Customer customer = input.requireFound(
+                store.findCustomerById(input.readNonEmpty("Customer ID: ")), "Customer not found.");
         if (customer == null) {
-            System.out.println("Customer not found.");
             return;
         }
         System.out.println(customer + " | Phone: " + customer.getPhone()
                 + " | Email: " + customer.getEmail() + " | Active: " + customer.isActive());
-        List<Rental> history = customer.getRentalHistory();
-        if (history.isEmpty()) {
-            System.out.println("  No rentals in history.");
-            return;
+        if (!customer.getRentalHistory().isEmpty()) {
+            System.out.println("  Rental history:");
         }
-        System.out.println("  Rental history:");
-        for (Rental rental : history) {
-            System.out.println("   - " + rental + " | Balance: " + String.format("%.0f COP", rental.getBalanceDue()));
-        }
+        input.printRentalHistoryList(customer);
     }
 
+    /** Updates editable contact fields for an existing customer. */
     private void editCustomer(Store store) {
-        Customer customer = store.findCustomerById(input.readNonEmpty("Customer ID to edit: "));
+        Customer customer = input.requireFound(
+                store.findCustomerById(input.readNonEmpty("Customer ID to edit: ")), "Customer not found.");
         if (customer == null) {
-            System.out.println("Customer not found.");
             return;
         }
         String phone = input.readOptional("New phone (Enter to keep " + customer.getPhone() + "): ");
@@ -151,10 +123,11 @@ public class PeopleMenu {
         System.out.println("Customer updated.");
     }
 
+    /** Updates position and contact fields for an existing employee. */
     private void editEmployee(Store store) {
-        Employee employee = store.findEmployeeById(input.readNonEmpty("Employee ID to edit: "));
+        Employee employee = input.requireFound(
+                store.findEmployeeById(input.readNonEmpty("Employee ID to edit: ")), "Employee not found.");
         if (employee == null) {
-            System.out.println("Employee not found.");
             return;
         }
         String position = input.readOptional("New position (Enter to keep " + employee.getPosition() + "): ");
@@ -172,6 +145,7 @@ public class PeopleMenu {
         System.out.println("Employee updated.");
     }
 
+    /** Prints a formatted table of registered customers. */
     private void printCustomersTable(List<Customer> customers) {
         if (customers.isEmpty()) {
             System.out.println("No customers registered.");
@@ -180,18 +154,14 @@ public class PeopleMenu {
         System.out.printf("%-8s %-20s %-10s %-13s %-22s %-7s %-8s%n",
                 "ID", "Full Name", "Role", "Phone", "Email", "Active", "Rentals");
         System.out.println("--------------------------------------------------------------------------------------------");
-        for (Customer customer : customers) {
+        for (Customer c : customers) {
             System.out.printf("%-8s %-20s %-10s %-13s %-22s %-7s %-8d%n",
-                    customer.getId(),
-                    input.truncate(customer.getFullName(), 20),
-                    customer.getRole(),
-                    customer.getPhone(),
-                    input.truncate(customer.getEmail(), 22),
-                    customer.isActive() ? "Yes" : "No",
-                    customer.countActiveRentals());
+                    c.getId(), input.truncate(c.getFullName(), 20), c.getRole(), c.getPhone(),
+                    input.truncate(c.getEmail(), 22), c.isActive() ? "Yes" : "No", c.countActiveRentals());
         }
     }
 
+    /** Prints a formatted table of registered employees. */
     private void printEmployeesTable(List<Employee> employees) {
         if (employees.isEmpty()) {
             System.out.println("No employees registered.");
@@ -200,14 +170,10 @@ public class PeopleMenu {
         System.out.printf("%-8s %-20s %-10s %-14s %-13s %-7s%n",
                 "ID", "Full Name", "Role", "Position", "Phone", "Active");
         System.out.println("----------------------------------------------------------------------------");
-        for (Employee employee : employees) {
+        for (Employee e : employees) {
             System.out.printf("%-8s %-20s %-10s %-14s %-13s %-7s%n",
-                    employee.getId(),
-                    input.truncate(employee.getFullName(), 20),
-                    employee.getRole(),
-                    input.truncate(employee.getPosition(), 14),
-                    employee.getPhone(),
-                    employee.isActive() ? "Yes" : "No");
+                    e.getId(), input.truncate(e.getFullName(), 20), e.getRole(),
+                    input.truncate(e.getPosition(), 14), e.getPhone(), e.isActive() ? "Yes" : "No");
         }
     }
 }
