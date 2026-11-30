@@ -188,6 +188,12 @@ Total store income: 105000 COP
 ## 9. Diagrama de clases
 
 ```mermaid
+---
+config:
+  theme: dark
+  class:
+    hideEmptyMembersBox: false
+---
 classDiagram
 direction TB
     class Category {
